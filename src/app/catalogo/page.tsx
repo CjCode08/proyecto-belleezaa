@@ -22,6 +22,32 @@ export const metadata: Metadata = {
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-catalog-heading", display: "swap" });
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-catalog-body", display: "swap" });
 const lobster = Lobster({ weight: "400", subsets: ["latin"], variable: "--font-catalog-brand", display: "swap" });
+const signedCatalogImages = new Map<string, { url: string; expiresAt: number }>();
+const signedCatalogImageCacheLimit = 200;
+const signedCatalogImageLifetimeMs = 270_000;
+
+function takeValidSignedCatalogImages(paths: string[]) {
+  const now = Date.now();
+  for (const [path, cached] of signedCatalogImages) {
+    if (cached.expiresAt <= now) signedCatalogImages.delete(path);
+  }
+  return {
+    uncachedPaths: paths.filter((path) => !signedCatalogImages.has(path)),
+    getUrl: (path: string) => signedCatalogImages.get(path)?.url,
+  };
+}
+
+function cacheSignedCatalogImages(images: { path: string | null; signedUrl: string | null }[]) {
+  const expiresAt = Date.now() + signedCatalogImageLifetimeMs;
+  for (const image of images) {
+    if (!image.path || !image.signedUrl) continue;
+    if (signedCatalogImages.size >= signedCatalogImageCacheLimit) {
+      const oldestPath = signedCatalogImages.keys().next().value;
+      if (oldestPath) signedCatalogImages.delete(oldestPath);
+    }
+    signedCatalogImages.set(image.path, { url: image.signedUrl, expiresAt });
+  }
+}
 const advisors = [
   { name: "Mairobi", phone: "584128361315" },
   { name: "Yorgelis", phone: "584124953870" },
@@ -71,14 +97,19 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const requestedPage = Number(params.pagina ?? "1");
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 41667 ? requestedPage : 1;
   const supabase = await createSupabaseServerClient();
-  const { data: rates, error: rateError } = await supabase.rpc("catalog_current_rate");
+  const [rateResult, categoriesResult, productsResult] = await Promise.all([
+    supabase.rpc("catalog_current_rate"),
+    supabase.rpc("catalog_filter_categories"),
+    valid
+      ? supabase.rpc("catalog_commercial_products", { p_search: search, p_offset: (page - 1) * catalogPageSize, p_audience: audience, p_category: category })
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  const { data: rates, error: rateError } = rateResult;
   if (rateError || !rates) throw new Error("No se pudo consultar la tasa del catálogo.", { cause: rateError });
   const rate = rates[0] ?? null;
-  const { data: categories, error: categoriesError } = await supabase.rpc("catalog_filter_categories");
+  const { data: categories, error: categoriesError } = categoriesResult;
   if (categoriesError || !categories) throw new Error("No se pudieron consultar las categorías del catálogo.", { cause: categoriesError });
-  const { data, error } = valid
-    ? await supabase.rpc("catalog_commercial_products", { p_search: search, p_offset: (page - 1) * catalogPageSize, p_audience: audience, p_category: category })
-    : { data: [], error: null };
+  const { data, error } = productsResult;
   if (error) throw new Error("No se pudo consultar el catálogo público.", { cause: error });
   if (!data) throw new Error("El catálogo no devolvió resultados válidos.");
   const products = data.slice(0, catalogPageSize).map(parseCommercialProduct);
@@ -90,14 +121,17 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   for (const image of imageRows) {
     if (!primaryImages.has(image.product_id)) primaryImages.set(image.product_id, image.image_url);
   }
-  const paths = [...primaryImages.values()];
-  const { data: signedImages, error: signedError } = paths.length
-    ? await supabase.storage.from("catalogo-optimizado").createSignedUrls(paths, 300)
+  const uniquePaths = [...new Set(primaryImages.values())];
+  const cachedImages = takeValidSignedCatalogImages(uniquePaths);
+  const uncachedPaths = cachedImages.uncachedPaths;
+  const { data: signedImages, error: signedError } = uncachedPaths.length
+    ? await supabase.storage.from("catalogo-optimizado").createSignedUrls(uncachedPaths, 300)
     : { data: [], error: null };
-  if (signedError || !signedImages || signedImages.some((image) => !image.path || !image.signedUrl || image.error)) {
+  if (signedError || uncachedPaths.length && (!signedImages || signedImages.some((image) => !image.path || !image.signedUrl || image.error))) {
     throw new Error("No se pudieron preparar las imágenes del catálogo.", { cause: signedError });
   }
-  const urls = new Map(signedImages.map((image) => [image.path!, image.signedUrl!]));
+  cacheSignedCatalogImages(signedImages ?? []);
+  const urls = new Map(uniquePaths.map((path) => [path, cachedImages.getUrl(path) ?? signedCatalogImages.get(path)?.url]).filter((entry): entry is [string, string] => Boolean(entry[1])));
   const checkoutMode = process.env.NODE_ENV === "development" || testCheckoutEnabled ? "test" : "production";
   const checkoutSiteKey = (
     testCheckoutEnabled ||
@@ -149,7 +183,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
             {page > 1 ? "No hay productos en esta página." : "No se encontraron productos disponibles."}
           </p>
         ) : (
-          <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 md:gap-x-6 lg:mt-0 lg:gap-x-5 lg:gap-y-8">
+          <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-x-3 gap-y-6 sm:gap-x-6 lg:mt-0 lg:gap-x-5 lg:gap-y-8">
             {products.map((product) => {
               const path = primaryImages.get(product.id);
               const imageUrl = path ? urls.get(path) : undefined;
@@ -177,13 +211,13 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
             <h2 id="catalog-social-title" className="text-sm font-semibold">Síguenos</h2>
             <div className="mt-3 flex flex-col items-start gap-3 text-sm text-[#f8eef1]">
               <a href="https://www.instagram.com/bo.chicasintimas/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 underline decoration-[#8f6f71] underline-offset-4 hover:text-[#ffb2b7]">
-                <Camera size={18} aria-hidden="true" /> Instagram
+                <Camera size={18} aria-hidden="true" /> Instagram <span className="sr-only">(se abre en otra pestaña)</span>
               </a>
               <a href="https://www.tiktok.com/@bo.chicasintimas?_r=1&_t=ZS-9BXKSgJtj4n" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 underline decoration-[#8f6f71] underline-offset-4 hover:text-[#ffb2b7]">
-                <Music2 size={18} aria-hidden="true" /> TikTok
+                <Music2 size={18} aria-hidden="true" /> TikTok <span className="sr-only">(se abre en otra pestaña)</span>
               </a>
               <a href="https://whatsapp.com/channel/0029VakYaoQ4IBhD6xo4vq1u" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 underline decoration-[#8f6f71] underline-offset-4 hover:text-[#ffb2b7]">
-                <MessageCircle size={18} aria-hidden="true" /> Canal de WhatsApp
+                <MessageCircle size={18} aria-hidden="true" /> Canal de WhatsApp <span className="sr-only">(se abre en otra pestaña)</span>
               </a>
             </div>
           </section>
@@ -194,7 +228,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                 href={`https://wa.me/${advisor.phone}?text=${encodeURIComponent(`Hola, ${advisor.name} necesito ayuda con mi pedido.`)}`}
                 target="_blank" rel="noopener noreferrer"
                 className="inline-flex min-h-11 items-center gap-2 text-sm text-[#f8eef1] underline decoration-[#8f6f71] underline-offset-4 hover:text-[#ffb2b7]">
-                <MessageCircle size={16} aria-hidden="true" /> Asesora {advisor.name}
+                <MessageCircle size={16} aria-hidden="true" /> Asesora {advisor.name} <span className="sr-only">(se abre en otra pestaña)</span>
               </a>)}
             </div>
           </section>
@@ -202,7 +236,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
             <h2 id="catalog-location-title" className="text-sm font-semibold">Visítanos</h2>
             <p className="mt-3 text-sm text-[#e9e0e3]">{storeAddress}</p>
             <a href={storeMapUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[#ffb2b7] underline underline-offset-4 hover:text-white">
-              Cómo llegar
+              Cómo llegar <span className="sr-only">(se abre en otra pestaña)</span>
             </a>
             <iframe title="Mapa de Boutique Chicas Íntimas en Valencia" src={storeMapEmbedUrl} loading="lazy"
               referrerPolicy="no-referrer-when-downgrade" className="mt-3 h-40 w-full rounded-lg border border-[#625a5c] bg-[#252526]" />

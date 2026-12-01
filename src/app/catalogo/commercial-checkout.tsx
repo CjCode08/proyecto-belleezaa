@@ -8,8 +8,11 @@ import type { CommercialItem } from "@/lib/catalog/commercial";
 import { CheckoutTurnstile } from "./checkout-turnstile";
 
 type Session = { kind: "pending"; key: string; request: CommercialCheckoutRequest } | { kind: "saved"; orderId: string; whatsappUrl: string; request: CommercialCheckoutRequest; cartHandled: boolean; cartError?: boolean };
+type CheckoutField = "customerName" | "customerPhone" | "fulfillment" | "payment" | "state" | "municipality" | "address";
+type CheckoutControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 const empty = () => "";
 const field = "mt-1 min-h-11 w-full rounded-md border border-[#d6d3cd] bg-white px-3 py-2 text-[#1e1a1c]";
+const fieldError = "mt-1 text-sm text-red-700";
 function snapshot(key: string) { try { return sessionStorage.getItem(key) ?? ""; } catch { return "unavailable"; } }
 function subscribe(callback: () => void) { window.addEventListener("belleza-commercial-checkout", callback); return () => window.removeEventListener("belleza-commercial-checkout", callback); }
 function save(key: string, value: Session | null) { if (value) sessionStorage.setItem(key, JSON.stringify(value)); else sessionStorage.removeItem(key); window.dispatchEvent(new Event("belleza-commercial-checkout")); }
@@ -41,10 +44,85 @@ export function CommercialCheckout({ items, payment, setPayment, rateAvailable, 
   const [resetCount, setResetCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<CheckoutField, string>>>({});
+  const [fieldAnnouncement, setFieldAnnouncement] = useState("");
   const inFlight = useRef(false);
+  const fieldRefs = useRef<Partial<Record<CheckoutField, CheckoutControl>>>({});
   let session: Session | null = null;
   let sessionError = "";
   try { session = parse(raw); } catch { sessionError = "No se puede recuperar la solicitud. Comprueba si fue guardada antes de iniciar otra."; }
+  function setFieldRef(fieldName: CheckoutField, control: CheckoutControl | null) {
+    if (control) fieldRefs.current[fieldName] = control;
+  }
+  function clearFieldError(fieldName: CheckoutField) {
+    setFieldErrors((current) => current[fieldName] ? { ...current, [fieldName]: undefined } : current);
+  }
+  function validateField(fieldName: CheckoutField, value: string) {
+    let message = "";
+    if (fieldName === "customerName" && (!value.trim() || value.trim().length > 120 || /[\u0000-\u001f\u007f]/.test(value))) {
+      message = "Ingresa tu nombre y apellido.";
+    }
+    if (fieldName === "customerPhone" && (!value.trim() || value.trim().length > 30 || /[\u0000-\u001f\u007f]/.test(value))) {
+      message = "Ingresa un teléfono válido.";
+    }
+    if (fieldName === "fulfillment" && !["pickup", "delivery", "envio_nacional"].includes(value)) {
+      message = "Selecciona una forma de entrega.";
+    }
+    if (fieldName === "payment" && !["bolivares", "binance", "efectivo"].includes(value)) {
+      message = "Selecciona un método de pago.";
+    }
+    if (fieldName === "payment" && value === "efectivo" && fulfillment !== "pickup") {
+      message = "El pago en efectivo solo está disponible para retiro en tienda.";
+    }
+    if (fieldName === "state" && fulfillment !== "pickup" && (!state || !Object.hasOwn(venezuelaMunicipalities, state) || fulfillment === "delivery" && state !== "Carabobo")) {
+      message = fulfillment === "delivery" ? "Selecciona Carabobo como estado." : "Selecciona un estado.";
+    }
+    if (fieldName === "municipality" && fulfillment !== "pickup" && (!municipality || !(venezuelaMunicipalities[state] ?? []).includes(municipality))) {
+      message = "Selecciona un municipio.";
+    }
+    if (fieldName === "address" && fulfillment !== "pickup" && (!value.trim() || value.trim().length > 500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value))) {
+      message = "Ingresa una dirección válida.";
+    }
+    setFieldErrors((current) => ({ ...current, [fieldName]: message || undefined }));
+    if (message) setFieldAnnouncement(`${message}`);
+    return message;
+  }
+  function fieldDescription(fieldName: CheckoutField, hintId?: string) {
+    const ids = [];
+    if (hintId) ids.push(hintId);
+    if (fieldErrors[fieldName]) {
+      const errorId = fieldName === "customerName"
+        ? "commercial-customer-name-error"
+        : fieldName === "customerPhone"
+          ? "commercial-customer-phone-error"
+          : `commercial-${fieldName}-error`;
+      ids.push(errorId);
+    }
+    return ids.length ? ids.join(" ") : undefined;
+  }
+  function validateVisibleFields() {
+    const errors: Partial<Record<CheckoutField, string>> = {};
+    const customerName = document.querySelector<HTMLInputElement>("#commercial-customer-name")?.value ?? "";
+    const customerPhone = document.querySelector<HTMLInputElement>("#commercial-customer-phone")?.value ?? "";
+    if (!customerName.trim() || customerName.trim().length > 120 || /[\u0000-\u001f\u007f]/.test(customerName)) errors.customerName = "Ingresa tu nombre y apellido.";
+    if (!customerPhone.trim() || customerPhone.trim().length > 30 || /[\u0000-\u001f\u007f]/.test(customerPhone)) errors.customerPhone = "Ingresa un teléfono válido.";
+    if (!["pickup", "delivery", "envio_nacional"].includes(fulfillment)) errors.fulfillment = "Selecciona una forma de entrega.";
+    if (!["bolivares", "binance", "efectivo"].includes(payment)) errors.payment = "Selecciona un método de pago.";
+    if (payment === "efectivo" && fulfillment !== "pickup") errors.payment = "El pago en efectivo solo está disponible para retiro en tienda.";
+    if (fulfillment !== "pickup") {
+      if (!state || !Object.hasOwn(venezuelaMunicipalities, state) || fulfillment === "delivery" && state !== "Carabobo") errors.state = fulfillment === "delivery" ? "Selecciona Carabobo como estado." : "Selecciona un estado.";
+      if (!municipality || !(venezuelaMunicipalities[state] ?? []).includes(municipality)) errors.municipality = "Selecciona un municipio.";
+      const address = document.querySelector<HTMLTextAreaElement>("#commercial-address")?.value ?? "";
+      if (!address.trim() || address.trim().length > 500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(address)) errors.address = "Ingresa una dirección válida.";
+    }
+    setFieldErrors(errors);
+    const first = (["customerName", "customerPhone", "fulfillment", "payment", "state", "municipality", "address"] as CheckoutField[]).find((fieldName) => errors[fieldName]);
+    if (first) {
+      setFieldAnnouncement(errors[first] ?? "");
+      fieldRefs.current[first]?.focus();
+    }
+    return !first;
+  }
   function navigate(saved: Extract<Session, { kind: "saved" }>, popup: Window | null) {
     if (!popup || popup.closed) { setError("Permite ventanas emergentes y pulsa Abrir WhatsApp; el carrito se conserva."); return false; }
     try { popup.location.replace(saved.whatsappUrl); } catch { setError("No se pudo abrir WhatsApp; el carrito se conserva."); return false; }
@@ -62,6 +140,7 @@ export function CommercialCheckout({ items, payment, setPayment, rateAvailable, 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current || !siteKey || sessionError || session?.kind === "saved") return;
+    if (!validateVisibleFields()) { setError("Revisa los datos marcados antes de continuar."); return; }
     if (!token) { setError("Completa la verificación de seguridad."); return; }
     if (!session && !rateAvailable) { setError("No hay tasa disponible para hoy."); return; }
     let pending = session;
@@ -98,18 +177,57 @@ export function CommercialCheckout({ items, payment, setPayment, rateAvailable, 
     <h3 id="commercial-checkout-title" className="text-lg font-semibold">Datos para tu pedido</h3>
     <p className="mt-2 text-sm text-[#5b5550]">{siteKey ? mode === "test" ? "Solicitud de prueba: no es una compra real." : "El vendedor confirmará precios y disponibilidad." : "Los pedidos todavía no están disponibles."}</p>
     {sessionError && <p role="alert" className="mt-3 text-sm text-red-700">{sessionError}</p>}
-    {session?.kind === "saved" && siteKey ? <div className="mt-4 text-sm"><p>Solicitud guardada. Debes enviar el mensaje desde WhatsApp.</p>{session.cartError && <p role="alert" className="text-red-700">Revisa el carrito antes de iniciar otra solicitud.</p>}<button type="button" className="mt-3 min-h-11 font-semibold text-[#92002a] underline" onClick={() => navigate(session, popup())}>Abrir WhatsApp</button><button type="button" className="ml-4 min-h-11 font-semibold text-[#92002a] underline" onClick={() => { try { save(key, null); } catch { setError("No se pudo iniciar otra solicitud."); } }}>Iniciar otra solicitud</button></div> : <form onSubmit={submit}>
+    {session?.kind === "saved" && siteKey ? <div className="mt-4 text-sm"><p>Solicitud guardada. Debes enviar el mensaje desde WhatsApp.</p>{session.cartError && <p role="alert" className="text-red-700">Revisa el carrito antes de iniciar otra solicitud.</p>}<button type="button" className="mt-3 min-h-11 font-semibold text-[#92002a] underline" onClick={() => navigate(session, popup())}>Abrir WhatsApp</button><button type="button" className="ml-4 min-h-11 font-semibold text-[#92002a] underline" onClick={() => { try { save(key, null); } catch { setError("No se pudo iniciar otra solicitud."); } }}>Iniciar otra solicitud</button></div> : <form onSubmit={submit} noValidate aria-label="Datos para tu pedido">
+      <p aria-live="polite" className="sr-only">{fieldAnnouncement}</p>
       {session?.kind === "pending" && siteKey && <p role="status" className="mt-3 text-sm">El reintento conservará los datos de la solicitud anterior.</p>}
       <fieldset disabled={busy || !!session || !!sessionError} className="mt-4 grid gap-3">
-        <label className="text-sm font-medium">Nombre y apellido<input className={field} name="customerName" autoComplete="name" maxLength={120} required /></label>
-        <label className="text-sm font-medium">Teléfono<input className={field} name="customerPhone" type="tel" autoComplete="tel" maxLength={30} required /></label>
-        <label className="text-sm font-medium">Entrega<select className={field} value={fulfillment} onChange={(event) => { const value = event.target.value as CommercialCheckoutRequest["fulfillment"]; setFulfillment(value); if (value !== "pickup" && payment === "efectivo") setPayment("bolivares"); if (value === "delivery" && state !== "Carabobo") { setState("Carabobo"); setMunicipality(""); } }}><option value="pickup">Retiro en tienda</option><option value="delivery">Delivery</option><option value="envio_nacional">Envío nacional</option></select></label>
-        <label className="text-sm font-medium">Pago<select className={field} value={payment} onChange={(event) => setPayment(event.target.value as CommercialCheckoutRequest["payment"])}><option value="bolivares">Bolívares</option><option value="binance">Binance</option>{fulfillment === "pickup" && <option value="efectivo">Efectivo</option>}</select></label>
-        {fulfillment !== "pickup" && <><label className="text-sm font-medium">Estado<select className={field} value={state} required onChange={(event) => { setState(event.target.value); setMunicipality(""); }}>{fulfillment !== "delivery" && <option value="">Selecciona un estado</option>}{(fulfillment === "delivery" ? ["Carabobo"] : Object.keys(venezuelaMunicipalities).sort()).map((value) => <option key={value} value={value}>{value}</option>)}</select></label><label className="text-sm font-medium">Municipio<select className={field} value={municipality} required disabled={!state} onChange={(event) => setMunicipality(event.target.value)}><option value="">Selecciona un municipio</option>{(venezuelaMunicipalities[state] ?? []).map((value) => <option key={value} value={value}>{value}</option>)}</select></label><label className="text-sm font-medium">Dirección<textarea name="address" className={field} maxLength={500} required rows={3} /></label><p className="text-sm text-[#92002a]">En pedidos mayores a $10, el delivery es gratis en San Diego, Naguanagua y Valencia, Carabobo.</p></>}
+        <div>
+          <label htmlFor="commercial-customer-name" className="text-sm font-medium">Nombre y apellido</label>
+          <input ref={(control) => setFieldRef("customerName", control)} id="commercial-customer-name" className={field} name="customerName" type="text" autoComplete="name" enterKeyHint="next" maxLength={120} required aria-invalid={fieldErrors.customerName ? "true" : "false"} aria-describedby={fieldDescription("customerName", "commercial-customer-name-help")} onBlur={(event) => validateField("customerName", event.currentTarget.value)} onChange={() => clearFieldError("customerName")} />
+          <p id="commercial-customer-name-help" className="mt-1 text-xs text-[#5b5550]">Usa tu nombre y apellido.</p>
+          {fieldErrors.customerName && <p id="commercial-customer-name-error" className={fieldError}>{fieldErrors.customerName}</p>}
+        </div>
+        <div>
+          <label htmlFor="commercial-customer-phone" className="text-sm font-medium">Teléfono</label>
+          <input ref={(control) => setFieldRef("customerPhone", control)} id="commercial-customer-phone" className={field} name="customerPhone" type="tel" autoComplete="tel" enterKeyHint="next" maxLength={30} required aria-invalid={fieldErrors.customerPhone ? "true" : "false"} aria-describedby={fieldDescription("customerPhone", "commercial-customer-phone-help")} onBlur={(event) => validateField("customerPhone", event.currentTarget.value)} onChange={() => clearFieldError("customerPhone")} />
+          <p id="commercial-customer-phone-help" className="mt-1 text-xs text-[#5b5550]">Incluye el número con el que podamos contactarte.</p>
+          {fieldErrors.customerPhone && <p id="commercial-customer-phone-error" className={fieldError}>{fieldErrors.customerPhone}</p>}
+        </div>
+        <div>
+          <label htmlFor="commercial-fulfillment" className="text-sm font-medium">Método de entrega</label>
+          <select ref={(control) => setFieldRef("fulfillment", control)} id="commercial-fulfillment" className={field} value={fulfillment} enterKeyHint="next" required aria-invalid={fieldErrors.fulfillment ? "true" : "false"} aria-describedby={fieldDescription("fulfillment")} onBlur={() => validateField("fulfillment", fulfillment)} onChange={(event) => { const value = event.target.value as CommercialCheckoutRequest["fulfillment"]; setFulfillment(value); clearFieldError("fulfillment"); if (value !== "pickup" && payment === "efectivo") setPayment("bolivares"); if (value === "delivery" && state !== "Carabobo") { setState("Carabobo"); setMunicipality(""); } }}><option value="pickup">Retiro en tienda</option><option value="delivery">Delivery</option><option value="envio_nacional">Envío nacional</option></select>
+          {fieldErrors.fulfillment && <p id="commercial-fulfillment-error" className={fieldError}>{fieldErrors.fulfillment}</p>}
+        </div>
+        <div>
+          <label htmlFor="commercial-payment" className="text-sm font-medium">Método de pago</label>
+          <select ref={(control) => setFieldRef("payment", control)} id="commercial-payment" className={field} value={payment} enterKeyHint="next" required aria-invalid={fieldErrors.payment ? "true" : "false"} aria-describedby={fieldDescription("payment")} onBlur={() => validateField("payment", payment)} onChange={(event) => { setPayment(event.target.value as CommercialCheckoutRequest["payment"]); clearFieldError("payment"); }}><option value="bolivares">Bolívares</option><option value="binance">Binance</option>{fulfillment === "pickup" && <option value="efectivo">Efectivo</option>}</select>
+          {fieldErrors.payment && <p id="commercial-payment-error" className={fieldError}>{fieldErrors.payment}</p>}
+        </div>
+        {fulfillment !== "pickup" && <>
+          <div>
+            <label htmlFor="commercial-state" className="text-sm font-medium">Estado</label>
+            <select ref={(control) => setFieldRef("state", control)} id="commercial-state" className={field} value={state} autoComplete="address-level1" enterKeyHint="next" required aria-invalid={fieldErrors.state ? "true" : "false"} aria-describedby={fieldDescription("state", "commercial-state-help")} onBlur={() => validateField("state", state)} onChange={(event) => { setState(event.target.value); setMunicipality(""); clearFieldError("state"); clearFieldError("municipality"); }}>{fulfillment !== "delivery" && <option value="">Selecciona un estado</option>}{(fulfillment === "delivery" ? ["Carabobo"] : Object.keys(venezuelaMunicipalities).sort()).map((value) => <option key={value} value={value}>{value}</option>)}</select>
+            <p id="commercial-state-help" className="mt-1 text-xs text-[#5b5550]">{fulfillment === "delivery" ? "El delivery está disponible únicamente en Carabobo." : "Selecciona el estado de entrega."}</p>
+            {fieldErrors.state && <p id="commercial-state-error" className={fieldError}>{fieldErrors.state}</p>}
+          </div>
+          <div>
+            <label htmlFor="commercial-municipality" className="text-sm font-medium">Municipio</label>
+            <select ref={(control) => setFieldRef("municipality", control)} id="commercial-municipality" className={field} value={municipality} autoComplete="address-level2" enterKeyHint="next" required disabled={!state} aria-invalid={fieldErrors.municipality ? "true" : "false"} aria-describedby={fieldDescription("municipality", "commercial-municipality-help")} onBlur={() => validateField("municipality", municipality)} onChange={(event) => { setMunicipality(event.target.value); clearFieldError("municipality"); }}><option value="">Selecciona un municipio</option>{(venezuelaMunicipalities[state] ?? []).map((value) => <option key={value} value={value}>{value}</option>)}</select>
+            <p id="commercial-municipality-help" className="mt-1 text-xs text-[#5b5550]">Selecciona el municipio correspondiente al estado.</p>
+            {fieldErrors.municipality && <p id="commercial-municipality-error" className={fieldError}>{fieldErrors.municipality}</p>}
+          </div>
+          <div>
+            <label htmlFor="commercial-address" className="text-sm font-medium">Dirección</label>
+            <textarea ref={(control) => setFieldRef("address", control)} id="commercial-address" name="address" className={field} autoComplete="street-address" enterKeyHint="done" maxLength={500} required rows={3} aria-invalid={fieldErrors.address ? "true" : "false"} aria-describedby={fieldDescription("address", "commercial-address-help")} onBlur={(event) => validateField("address", event.currentTarget.value)} onChange={() => clearFieldError("address")} />
+            <p id="commercial-address-help" className="mt-1 text-xs text-[#5b5550]">Incluye calle, casa o edificio, sector y punto de referencia.</p>
+            {fieldErrors.address && <p id="commercial-address-error" className={fieldError}>{fieldErrors.address}</p>}
+          </div>
+          <p className="text-sm text-[#92002a]">En pedidos mayores a $10, el delivery es gratis en San Diego, Naguanagua y Valencia, Carabobo.</p>
+        </>}
       </fieldset>
       <p className="mt-4 text-sm text-[#5b5550]">El costo de delivery o envío se acuerda con el vendedor y no está incluido en el total.</p>
       {siteKey && cartOpen && <CheckoutTurnstile siteKey={siteKey} onToken={setToken} resetCount={resetCount} />}
-      <button type="submit" disabled={!siteKey || busy || !!sessionError} className="mt-4 min-h-11 rounded-md bg-[#b50638] px-4 font-semibold text-white disabled:opacity-50">{busy ? "Preparando WhatsApp…" : siteKey ? mode === "test" ? "Continuar a WhatsApp (prueba)" : "Continuar a WhatsApp" : "Envío de pedidos próximamente"}</button>
+      <button type="submit" enterKeyHint="send" disabled={!siteKey || busy || !!sessionError} className="mt-4 min-h-11 rounded-md bg-[#b50638] px-4 font-semibold text-white disabled:opacity-50">{busy ? "Preparando WhatsApp…" : siteKey ? mode === "test" ? "Continuar a WhatsApp (prueba)" : "Continuar a WhatsApp" : "Envío de pedidos próximamente"}</button>
     </form>}
     {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
   </section>;

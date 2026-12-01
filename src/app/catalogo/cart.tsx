@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { cartFeedbackText, cartTotals, parseCart, removeCheckedOutItems, type CartFeedback, type CartItem, type CatalogVariant } from "@/lib/catalog/cart";
 import type { ProductPrices } from "@/lib/inventory/pricing";
 import { convertUsdCentsToVesCents, formatVesCents } from "@/lib/catalog/currency";
@@ -36,12 +36,6 @@ export function CatalogCart({ children, rate, checkoutSiteKey }: { children: Rea
   const [isOpen, setIsOpen] = useState(false);
   const [checkoutVersion, setCheckoutVersion] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (!isOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previousOverflow; };
-  }, [isOpen]);
   function openCart() {
     const dialog = dialogRef.current;
     if (!dialog) throw new Error("No se pudo abrir el carrito.");
