@@ -344,11 +344,11 @@ export type Database = {
         Returns: Json;
       };
       pos_preview_cash_closure: {
-        Args: { p_date: string; p_cashier: string | null };
+        Args: { p_date: string; p_cashier?: string | null };
         Returns: Json;
       };
       pos_create_cash_closure: {
-        Args: { p_date: string; p_key: string; p_ves_declared: number; p_usd_declared: number; p_comment: string; p_cashier: string | null };
+        Args: { p_date: string; p_key: string; p_ves_declared: number; p_usd_declared: number; p_comment: string; p_cashier?: string | null };
         Returns: Json;
       };
       pos_list_closure_cashiers: {

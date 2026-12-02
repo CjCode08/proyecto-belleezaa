@@ -101,7 +101,7 @@ export async function processPosCashClosure(input: {
     return { error: "Ingresa montos válidos con hasta dos decimales y separador coma." };
   }
   const client = await createSupabaseServerClient("pos");
-  const { data, error } = await client.rpc("pos_create_cash_closure", {
+  let closureResult = await client.rpc("pos_create_cash_closure", {
     p_date: input.date,
     p_key: input.key,
     p_ves_declared: vesDeclared,
@@ -109,6 +109,16 @@ export async function processPosCashClosure(input: {
     p_comment: input.comment,
     p_cashier: input.cashierId || null,
   });
+  if (closureResult.error && ["PGRST202", "42883"].includes(closureResult.error.code)) {
+    closureResult = await client.rpc("pos_create_cash_closure", {
+      p_date: input.date,
+      p_key: input.key,
+      p_ves_declared: vesDeclared,
+      p_usd_declared: usdDeclared,
+      p_comment: input.comment,
+    });
+  }
+  const { data, error } = closureResult;
   if (error) {
     if (["PGRST202", "42883"].includes(error.code)) return { error: "Falta aplicar la migración de cierre de caja en Supabase." };
     if (error.code === "23505") return { error: "Este usuario ya procesó el cierre de esta fecha." };
@@ -129,10 +139,16 @@ export async function previewPosCashClosure(input: {
     return { error: "Revisa la fecha y la caja seleccionada." };
   }
   const client = await createSupabaseServerClient("pos");
-  const { data, error } = await client.rpc("pos_preview_cash_closure", {
+  let previewResult = await client.rpc("pos_preview_cash_closure", {
     p_date: input.date,
     p_cashier: input.cashierId || null,
   });
+  if (previewResult.error && ["PGRST202", "42883"].includes(previewResult.error.code)) {
+    previewResult = await client.rpc("pos_preview_cash_closure", {
+      p_date: input.date,
+    });
+  }
+  const { data, error } = previewResult;
   if (error) return { error: error.message || "No se pudo consultar el cierre." };
   return { preview: data };
 }

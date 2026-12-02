@@ -52,13 +52,20 @@ export default async function TransactionsPage({
     ? await client.rpc("pos_get_money_movement_summary", { p_from: from || null, p_to: to || null, p_currency: selectedCurrency || null, p_seller: selectedSeller || null, p_cashier: selectedCashier || null })
     : null;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  const closureCashiersResult = await client.rpc("pos_list_closure_cashiers");
-  const closureCashiers = Array.isArray(closureCashiersResult.data) ? closureCashiersResult.data as Array<{ cashier_id: string; cashier_name: string; cashier_username: string }> : [];
+  let closureCashiersResult = await client.rpc("pos_list_closure_cashiers");
+  const closureCashiers = closureCashiersResult.error && ["PGRST202", "42883"].includes(closureCashiersResult.error.code)
+    ? []
+    : Array.isArray(closureCashiersResult.data)
+      ? closureCashiersResult.data as Array<{ cashier_id: string; cashier_name: string; cashier_username: string }>
+      : [];
   const initialClosureCashier = profile.role === "admin" ? closureCashiers[0]?.cashier_id ?? null : null;
-  const closurePreviewResult = await client.rpc("pos_preview_cash_closure", {
+  let closurePreviewResult = await client.rpc("pos_preview_cash_closure", {
     p_date: today,
     p_cashier: initialClosureCashier,
   });
+  if (closurePreviewResult.error && ["PGRST202", "42883"].includes(closurePreviewResult.error.code)) {
+    closurePreviewResult = await client.rpc("pos_preview_cash_closure", { p_date: today });
+  }
   if (result?.error) console.error("No se pudieron consultar las transacciones:", result.error.code, result.error.message);
   if (summaryResult?.error) console.error("No se pudo consultar el resumen de transacciones:", summaryResult.error.code, summaryResult.error.message);
   const transactions = result?.data ?? [];
