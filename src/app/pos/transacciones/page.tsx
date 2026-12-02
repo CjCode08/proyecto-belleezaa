@@ -10,6 +10,7 @@ import { parsePosFilters } from "@/lib/pos/filters";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DateCurrencyFilters } from "../date-currency-filters";
 import { PosNavigation } from "../navigation";
+import { CashClosureDialog } from "../cash-closure-dialog";
 
 export const metadata: Metadata = { title: "Belleezaa | Transacciones" };
 export const instant = false;
@@ -41,9 +42,33 @@ export default async function TransactionsPage({
   const result = validFilters
     ? await client.rpc("pos_list_money_movements_filtered", { p_from: from || null, p_to: to || null, p_currency: selectedCurrency || null, p_offset: (page - 1) * pageSize })
     : null;
+  const summaryResult = validFilters
+    ? await client.rpc("pos_get_money_movement_summary", { p_from: from || null, p_to: to || null, p_currency: selectedCurrency || null })
+    : null;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const closurePreviewResult = await client.rpc("pos_preview_cash_closure", { p_date: today });
   if (result?.error) console.error("No se pudieron consultar las transacciones:", result.error.code, result.error.message);
+  if (summaryResult?.error) console.error("No se pudo consultar el resumen de transacciones:", summaryResult.error.code, summaryResult.error.message);
   const transactions = result?.data ?? [];
   const missingCashierMigration = transactions.some((transaction) => !("cashier_username" in transaction));
+  const summary = summaryResult?.data && typeof summaryResult.data === "object" && !Array.isArray(summaryResult.data)
+    ? summaryResult.data as {
+        bolivares: { income: number; outgoing: number; net: number };
+        divisas: { income: number; outgoing: number; net: number };
+      }
+    : null;
+  const missingSummaryMigration = summaryResult?.error?.code === "PGRST202" || summaryResult?.error?.code === "42883";
+  const closurePreview = closurePreviewResult?.data && typeof closurePreviewResult.data === "object" && !Array.isArray(closurePreviewResult.data)
+    ? closurePreviewResult.data as {
+        closure_date: string;
+        bolivares: { income: number; outgoing: number; net: number };
+        divisas: { income: number; outgoing: number; net: number };
+        receipt_count: number;
+        missing_tender_count: number;
+        existing_closure_id: string | null;
+      }
+    : null;
+  const missingClosureMigration = closurePreviewResult?.error?.code === "PGRST202" || closurePreviewResult?.error?.code === "42883";
   const errorMessage = result?.error && ["PGRST202", "42883"].includes(result.error.code)
     ? "Falta aplicar la migración de filtros de Caja en Supabase."
     : result?.error?.code === "42501"
@@ -72,18 +97,43 @@ export default async function TransactionsPage({
           {(from || to || selectedCurrency) && <Link href="/pos/transacciones" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-rose-200 px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50">Limpiar</Link>}
         </form>
 
+        <section aria-label="Cierre de caja del día" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-rose-100 bg-white p-4">
+          <div className="mr-auto"><h3 className="font-semibold">Cierre diario individual</h3><p className="mt-1 text-sm text-slate-600">Procesa únicamente los movimientos registrados por tu usuario de caja.</p></div>
+          {missingClosureMigration
+            ? <p role="alert" className="text-sm text-red-700">Falta aplicar la migración de cierre de caja en Supabase.</p>
+            : closurePreview?.existing_closure_id
+              ? <Link href={`/pos/cierre-caja?cierre=${closurePreview.existing_closure_id}`} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-200 px-4 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">Ver cierre de hoy</Link>
+              : <CashClosureDialog preview={closurePreview} />}
+        </section>
+
         {missingCashierMigration && <p role="alert" className="mb-4 text-sm text-red-700">Falta aplicar la migración de usuario de Caja en Supabase para identificar los cobros.</p>}
+        {missingSummaryMigration && <p role="alert" className="mb-4 text-sm text-red-700">Falta aplicar la migración de totales y vendedor en Supabase.</p>}
         {!validFilters ? <p role="alert" className="text-sm text-red-700">Revisa las fechas y la moneda: Desde debe ser anterior o igual a Hasta.</p>
           : result?.error ? <p role="alert" className="text-sm text-red-700">{errorMessage} <Link href={transactionsHref(from, to, selectedCurrency, page)} prefetch={false} className="font-semibold underline">Reintentar</Link></p>
-            : transactions.length === 0 ? <p className="border-t border-rose-100 py-6 text-sm text-slate-600">No hay transacciones para las fechas seleccionadas.</p>
+            : <>
+                {summary && <section aria-label="Totales por moneda" className="mb-5 grid gap-3 sm:grid-cols-2">
+                  {([
+                    ["Bolívares", "bolivares", summary.bolivares],
+                    ["USD", "divisas", summary.divisas],
+                  ] as const).map(([label, currency, totals]) => <article key={currency} className="rounded-xl border border-rose-100 bg-white p-4">
+                    <h3 className="font-semibold">{label}</h3>
+                    <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
+                      <div><dt className="text-slate-600">Ingresos</dt><dd className="mt-1 font-semibold text-emerald-700 tabular-nums">+{currency === "bolivares" ? `Bs. ${bolivarAmountFormat.format(Number(totals.income))}` : posMoney(Number(totals.income), "divisas")}</dd></div>
+                      <div><dt className="text-slate-600">Egresos</dt><dd className="mt-1 font-semibold text-red-700 tabular-nums">-{currency === "bolivares" ? `Bs. ${bolivarAmountFormat.format(Number(totals.outgoing))}` : posMoney(Number(totals.outgoing), "divisas")}</dd></div>
+                      <div><dt className="text-slate-600">Neto</dt><dd className="mt-1 font-semibold tabular-nums">{currency === "bolivares" ? `Bs. ${bolivarAmountFormat.format(Number(totals.net))}` : posMoney(Number(totals.net), "divisas")}</dd></div>
+                    </dl>
+                  </article>)}
+                </section>}
+                {transactions.length === 0 ? <p className="border-t border-rose-100 py-6 text-sm text-slate-600">No hay transacciones para las fechas seleccionadas.</p>
               : <div role="region" aria-label="Tabla de transacciones" tabIndex={0} className="overflow-x-auto rounded-lg border border-rose-100 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600">
-                <table className="w-full min-w-[1050px] border-collapse text-left text-sm">
+                <table className="w-full min-w-[1200px] border-collapse text-left text-sm">
                   <caption className="sr-only">Ingresos y salidas por vuelto registrados en Caja</caption>
                   <thead className="bg-rose-50 text-xs font-semibold text-slate-700">
                     <tr>
                       <th scope="col" className="border-b border-r border-rose-100 px-3 py-3">Fecha de pago</th>
                       <th scope="col" className="border-b border-r border-rose-100 px-3 py-3">Movimiento</th>
                       <th scope="col" className="border-b border-r border-rose-100 px-3 py-3">Usuario de caja</th>
+                      <th scope="col" className="border-b border-r border-rose-100 px-3 py-3">Vendedor</th>
                       <th scope="col" className="border-b border-r border-rose-100 px-3 py-3">Modalidad</th>
                       <th scope="col" className="border-b border-r border-rose-100 px-3 py-3">Forma de pago</th>
                       <th scope="col" className="border-b border-r border-rose-100 px-3 py-3 text-right">Monto</th>
@@ -100,6 +150,7 @@ export default async function TransactionsPage({
                         <td className="border-b border-r border-rose-100 px-3 py-3 whitespace-nowrap"><time dateTime={transaction.paid_on}>{dateFormat.format(new Date(`${transaction.paid_on}T12:00:00Z`))}</time></td>
                         <td className="border-b border-r border-rose-100 px-3 py-3 font-medium">{transaction.movement_type === "vuelto" ? "Salida · vuelto" : "Ingreso"}</td>
                         <td className="border-b border-r border-rose-100 px-3 py-3">{transaction.cashier_name || "Nombre no disponible"}<span className="block text-xs text-slate-600">{transaction.cashier_username || "Usuario no disponible"}</span></td>
+                        <td className="border-b border-r border-rose-100 px-3 py-3">{transaction.advisor_name || "Nombre no disponible"}<span className="block text-xs text-slate-600">{transaction.advisor_username || "Usuario no disponible"}</span></td>
                         <td className="border-b border-r border-rose-100 px-3 py-3">{currency === "bolivares" ? "Bolívares" : "Divisas"}</td>
                         <td className="border-b border-r border-rose-100 px-3 py-3">{method}</td>
                         <td className="border-b border-r border-rose-100 px-3 py-3 text-right font-semibold tabular-nums whitespace-nowrap">{transaction.amount === null ? "No registrado" : `${transaction.movement_type === "vuelto" ? "-" : "+"}${currency === "bolivares" ? `Bs. ${bolivarAmountFormat.format(Number(transaction.amount))}` : posMoney(Number(transaction.amount), currency)}`}</td>
@@ -117,6 +168,7 @@ export default async function TransactionsPage({
           <span>Página {page}</span>
           {transactions.length > pageSize && page < 41667 && <Link href={transactionsHref(from, to, selectedCurrency, page + 1)} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-rose-700 underline">Siguiente</Link>}
         </nav>}
+            </>}
       </div>
     </main>
   );

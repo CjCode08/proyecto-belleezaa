@@ -329,7 +329,41 @@ export type Database = {
       };
       pos_list_money_movements_filtered: {
         Args: { p_from: string | null; p_to: string | null; p_currency: string | null; p_offset: number };
-        Returns: { movement_type: string; receipt_id: string; order_id: string; paid_on: string; currency: string; method: string; amount: number | null; reference: string | null; comment: string; registered_at: string; cashier_name: string | null; cashier_username: string | null }[];
+        Returns: { movement_type: string; receipt_id: string; order_id: string; paid_on: string; currency: string; method: string; amount: number | null; reference: string | null; comment: string; registered_at: string; cashier_name: string | null; cashier_username: string | null; advisor_name: string | null; advisor_username: string | null }[];
+      };
+      pos_get_money_movement_summary: {
+        Args: { p_from: string | null; p_to: string | null; p_currency: string | null };
+        Returns: Json;
+      };
+      pos_preview_cash_closure: {
+        Args: { p_date: string };
+        Returns: Json;
+      };
+      pos_create_cash_closure: {
+        Args: { p_date: string; p_key: string; p_ves_declared: number; p_usd_declared: number; p_comment: string };
+        Returns: Json;
+      };
+      pos_list_cash_closures: {
+        Args: { p_from: string | null; p_to: string | null; p_offset: number };
+        Returns: {
+          id: string;
+          closure_date: string;
+          status: "exacto" | "diferencia";
+          ves_expected: number;
+          usd_expected: number;
+          ves_declared: number;
+          usd_declared: number;
+          ves_difference: number;
+          usd_difference: number;
+          comment: string;
+          created_at: string;
+          cashier_name: string;
+          cashier_username: string;
+        }[];
+      };
+      pos_get_cash_closure: {
+        Args: { p_closure: string };
+        Returns: Json;
       };
       pos_get_order: { Args: { p_order: string }; Returns: Json };
       pos_catalog_products: { Args: { p_search: string; p_offset: number }; Returns: Json };
@@ -351,6 +385,7 @@ export type Database = {
       pos_delete_expired_order: { Args: { p_order: string; p_revision: number }; Returns: Json };
       admin_sales_dashboard: { Args: { p_period: string; p_anchor: string }; Returns: Json };
       admin_sales_dashboard_range: { Args: { p_period: string; p_range_start: string; p_range_end: string }; Returns: Json };
+      admin_sales_history: { Args: { p_from: string; p_to: string; p_offset: number }; Returns: Json };
       admin_weekly_commissions: { Args: { p_anchor: string }; Returns: Json };
       admin_commission_pending: { Args: { p_range_start: string; p_range_end: string }; Returns: Json };
       admin_process_commission: { Args: { p_seller_id: string; p_range_start: string; p_range_end: string }; Returns: Json };

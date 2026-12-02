@@ -147,6 +147,7 @@ export default async function AdministrationPage({
             <p className="mt-1 text-sm text-slate-600">{profile.full_name} · Reportes por fecha de pago</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Link href="/administracion/ventas" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800">Ventas</Link>
             <Link href="/administracion/comisiones" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800">Comisiones</Link>
             <Link href="/inventario/panel" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-rose-200 px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50">Inventario</Link>
             <form action={logoutAdmin}>

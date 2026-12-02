@@ -16,3 +16,23 @@ test("las tablas administrativas reducen espaciado y usan montos numéricos", ()
   assert.doesNotMatch(source, /USD eq\.<\/th>/);
   assert.match(source, /chartUsd\.format\(product\.usd_equivalent\)/);
 });
+
+test("el panel administrativo enlaza al historial de ventas", () => {
+  assert.match(source, />Ventas<\/Link>/);
+  assert.match(source, /href="\/administracion\/ventas"/);
+});
+
+test("el historial de ventas incluye fechas, monedas, atención, vendedor y recibos", async () => {
+  const salesSource = await readFile(new URL("../src/app/administracion/ventas/page.tsx", import.meta.url), "utf8");
+  assert.match(salesSource, /name="desde"/);
+  assert.match(salesSource, /name="hasta"/);
+  assert.match(salesSource, /Totales globales/);
+  assert.match(salesSource, /Totales por vendedor/);
+  assert.match(salesSource, /Atención/);
+  assert.match(salesSource, /Vendedor/);
+  assert.match(salesSource, /Moneda/);
+  assert.match(salesSource, /Monto/);
+  assert.match(salesSource, /ReceiptText/);
+  assert.match(salesSource, /role="region"/);
+  assert.match(salesSource, /tabIndex=\{0\}/);
+});

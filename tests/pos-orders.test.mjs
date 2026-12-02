@@ -376,9 +376,9 @@ test("panel administrativo resume ventas por fecha de pago y solo admite admin",
 
     const yearly = (await db.query("select public.admin_sales_dashboard_range('year',$1,$2) as data",[`${paidOn.slice(0,4)}-01-01`,`${paidOn.slice(0,4)}-12-31`])).rows[0].data;
     assert.equal(yearly.series.length,12);
-    const november = yearly.series.find((bucket) => bucket.bucket_date === `${paidOn.slice(0,4)}-11-01`);
-    assert.ok(november);
-    assert.equal(november.receipt_count,1);
+    const paidMonth = yearly.series.find((bucket) => bucket.bucket_date === `${paidOn.slice(0,7)}-01`);
+    assert.ok(paidMonth);
+    assert.equal(paidMonth.receipt_count,1);
     assert.equal(yearly.sales.receipt_count,1);
 
     await assert.rejects(db.query("select public.admin_sales_dashboard_range('week',$1,$1)",[paidOn]),/Periodo o rango de fechas invalido/);
@@ -561,11 +561,15 @@ test("Transacciones muestra cada cobro en una fila con filtros y enlace al recib
   const exports = {};
   let query;
   const data = [
-    { movement_type: "ingreso", receipt_id: "abcdef12-0000-4000-8000-000000000001", order_id: order, paid_on: "2026-11-25", currency: "bolivares", method: "efectivo", amount: 5100, reference: "REF-123", comment: "Pago confirmado", cashier_name: "Caja Uno", cashier_username: "caja01" },
-    { movement_type: "vuelto", receipt_id: "abcdef12-0000-4000-8000-000000000001", order_id: order, paid_on: "2026-11-25", currency: "bolivares", method: "efectivo", amount: 20, reference: "REF-123", comment: "Pago confirmado", cashier_name: "Caja Uno", cashier_username: "caja01" },
-    { movement_type: "ingreso", receipt_id: "abcdef34-0000-4000-8000-000000000002", order_id: product, paid_on: "2026-11-24", currency: "divisas", method: "efectivo", amount: null, reference: null, comment: "", cashier_name: "Caja Dos", cashier_username: "caja02" },
-    { movement_type: "ingreso", receipt_id: "abcdef56-0000-4000-8000-000000000003", order_id: variant, paid_on: "2026-11-24", currency: "divisas", method: "binance", amount: 10, reference: "REF-USD", comment: "", cashier_name: null, cashier_username: null },
+    { movement_type: "ingreso", receipt_id: "abcdef12-0000-4000-8000-000000000001", order_id: order, paid_on: "2026-11-25", currency: "bolivares", method: "efectivo", amount: 5100, reference: "REF-123", comment: "Pago confirmado", cashier_name: "Caja Uno", cashier_username: "caja01", advisor_name: "Vendedor Uno", advisor_username: "vendedor01" },
+    { movement_type: "vuelto", receipt_id: "abcdef12-0000-4000-8000-000000000001", order_id: order, paid_on: "2026-11-25", currency: "bolivares", method: "efectivo", amount: 20, reference: "REF-123", comment: "Pago confirmado", cashier_name: "Caja Uno", cashier_username: "caja01", advisor_name: "Vendedor Uno", advisor_username: "vendedor01" },
+    { movement_type: "ingreso", receipt_id: "abcdef34-0000-4000-8000-000000000002", order_id: product, paid_on: "2026-11-24", currency: "divisas", method: "efectivo", amount: null, reference: null, comment: "", cashier_name: "Caja Dos", cashier_username: "caja02", advisor_name: "Vendedor Dos", advisor_username: "vendedor02" },
+    { movement_type: "ingreso", receipt_id: "abcdef56-0000-4000-8000-000000000003", order_id: variant, paid_on: "2026-11-24", currency: "divisas", method: "binance", amount: 10, reference: "REF-USD", comment: "", cashier_name: null, cashier_username: null, advisor_name: null, advisor_username: null },
   ];
+  const summary = {
+    bolivares: { income: 5100, outgoing: 20, net: 5080 },
+    divisas: { income: 10, outgoing: 0, net: 10 },
+  };
   runInNewContext(compiled, {
     exports, URLSearchParams, console,
     require(id) {
@@ -577,9 +581,10 @@ test("Transacciones muestra cada cobro en una fila con filtros y enlace al recib
       if (id === "@/lib/auth/pos-access") return { requirePosProfile: async () => ({ full_name: "Caja" }) };
       if (id === "@/lib/pos/order") return { posMethods, posMoney };
       if (id === "@/lib/pos/filters") return { parsePosFilters };
-      if (id === "@/lib/supabase/server") return { createSupabaseServerClient: async () => ({ rpc: async (name, args) => { query = { name, args }; return { data, error: null }; } }) };
+      if (id === "@/lib/supabase/server") return { createSupabaseServerClient: async () => ({ rpc: async (name, args) => { if (name === "pos_list_money_movements_filtered") query = { name, args }; return { data: name === "pos_get_money_movement_summary" ? summary : data, error: null }; } }) };
       if (id === "../date-currency-filters") return filterExports;
       if (id === "../navigation") return { PosNavigation: () => null };
+      if (id === "../cash-closure-dialog") return { CashClosureDialog: () => null };
       return require(id);
     },
   });
@@ -590,9 +595,15 @@ test("Transacciones muestra cada cobro en una fila con filtros y enlace al recib
   assert.equal(query.args.p_currency,"bolivares");
   assert.match(html,/Moneda de pago/);
   assert.match(html,/<table/);
-  for (const heading of ["Fecha de pago", "Movimiento", "Usuario de caja", "Modalidad", "Forma de pago", "Monto", "Referencia", "Recibo", "Comentarios"]) assert.ok(html.includes(`>${heading}</th>`));
+  for (const heading of ["Fecha de pago", "Movimiento", "Usuario de caja", "Vendedor", "Modalidad", "Forma de pago", "Monto", "Referencia", "Recibo", "Comentarios"]) assert.ok(html.includes(`>${heading}</th>`));
   assert.equal((html.match(/caja01/g) ?? []).length, 2);
   assert.ok(html.includes("caja02"));
+  assert.ok(html.includes("vendedor01"));
+  assert.ok(html.includes("Vendedor Uno"));
+  assert.ok(html.includes("Totales por moneda"));
+  assert.ok(html.includes("Ingresos"));
+  assert.ok(html.includes("Egresos"));
+  assert.ok(html.includes("Neto"));
   assert.ok(html.includes("Nombre no disponible"));
   assert.ok(html.includes("Usuario no disponible"));
   assert.ok(!html.includes("Falta aplicar la migración de usuario de Caja"));
@@ -990,7 +1001,7 @@ test("recibos y movimientos filtran fecha y moneda antes de paginar", async () =
   const secondKey = "00000000-0000-4000-8000-000000000013";
   try {
     await save(db,1,"bolivares");
-    for (const migration of ["20261126110000_pos_payment_tender.sql", "20261126120000_pos_excess_and_cash_movements.sql", "20261126130000_pos_receipt_transaction_filters.sql", "20261127130000_pos_transaction_cashier.sql"]) {
+    for (const migration of ["20261126110000_pos_payment_tender.sql", "20261126120000_pos_excess_and_cash_movements.sql", "20261126130000_pos_receipt_transaction_filters.sql", "20261127130000_pos_transaction_cashier.sql", "20261202120000_pos_transaction_totals_and_seller.sql", "20261202130000_admin_sales_history.sql"]) {
       await db.exec(await readFile(new URL(`../supabase/migrations/${migration}`, import.meta.url), "utf8"));
     }
     const paid = (await db.query("select public.pos_close_order_with_excess($1,2,$2,'bolivares','efectivo','',date '2026-11-20','',5080,5200,false) as data",[order,key])).rows[0].data;
@@ -1003,6 +1014,7 @@ test("recibos y movimientos filtran fecha y moneda antes de paginar", async () =
     await db.exec("set role authenticated");
     const receipts = async (search, from, to, currency, offset = 0) => (await db.query("select public.pos_list_receipts_filtered($1,$2,$3,$4,$5) as data",[search,from,to,currency,offset])).rows[0].data;
     const movements = async (from, to, currency, offset = 0) => (await db.query("select * from public.pos_list_money_movements_filtered($1,$2,$3,$4)",[from,to,currency,offset])).rows;
+    const summary = async (from, to, currency) => (await db.query("select public.pos_get_money_movement_summary($1,$2,$3) as data",[from,to,currency])).rows[0].data;
     assert.equal((await receipts("",null,null,null)).length,2);
     assert.equal((await receipts("",null,null,"bolivares"))[0].id,order);
     assert.equal((await receipts("",null,null,"divisas"))[0].id,secondOrder);
@@ -1017,6 +1029,20 @@ test("recibos y movimientos filtran fecha y moneda antes de paginar", async () =
     assert.equal((await movements(null,null,"divisas"))[0].order_id,secondOrder);
     assert.equal((await movements(null,null,"divisas"))[0].cashier_username,"admin");
     assert.equal((await movements(null,null,"bolivares",1))[0].movement_type,"vuelto");
+    assert.ok((await movements(null,null,"bolivares")).every(row => row.advisor_name && row.advisor_username));
+    assert.equal((await movements(null,null,"divisas"))[0].advisor_username,"vendedor02");
+    assert.deepEqual(await summary(null,null,null),{
+      bolivares: { income: 5200, outgoing: 120, net: 5080 },
+      divisas: { income: 10, outgoing: 0, net: 10 },
+    });
+    assert.equal((await summary("2026-11-20","2026-11-20","bolivares")).bolivares.net,5080);
+    await db.exec(`set test.actor = '${admin}'`);
+    const history = (await db.query("select public.admin_sales_history($1,$2,$3) as data",["2026-11-20","2026-11-21",0])).rows[0].data;
+    assert.equal(history.sales.receipt_count,2);
+    assert.equal(Number(history.sales.ves_collected),5080);
+    assert.equal(Number(history.sales.usd_collected),10);
+    assert.equal(history.rows.length,2);
+    assert.ok(history.sellers.every((seller) => seller.seller_name && seller.seller_username));
     await db.exec(`reset role;
       with generated_orders as (
         insert into public.seller_orders(id,seller_id,status,payment_method,total_usd,idempotency_key,request_hash,expires_at,completed_at,customer_name)
@@ -1040,6 +1066,59 @@ test("recibos y movimientos filtran fecha y moneda antes de paginar", async () =
     await db.exec("set role anon");
     await assert.rejects(receipts("",null,null,null),/permission denied/i);
     await assert.rejects(movements(null,null,null),/permission denied/i);
+  } finally { await db.close(); }
+});
+
+test("cierre de caja diario es individual, idempotente y conserva movimientos", async () => {
+  const db = await fixture();
+  try {
+    await save(db,1,"divisas");
+    for (const migration of ["20261126110000_pos_payment_tender.sql", "20261126120000_pos_excess_and_cash_movements.sql", "20261202140000_pos_individual_cash_closure.sql"]) {
+      await db.exec(await readFile(new URL(`../supabase/migrations/${migration}`, import.meta.url), "utf8"));
+    }
+    await db.exec("set role authenticated");
+    const today = (await db.query("select (now() at time zone 'America/Caracas')::date::text as day")).rows[0].day;
+    const closeResult = (await db.query(
+      "select public.pos_close_order_with_excess($1,2,$2,'divisas','efectivo','',($3)::date,'Prueba',114,114,false) as data",
+      [order,key,today],
+    )).rows[0].data;
+    assert.ok(closeResult.receipt.id);
+    const preview = (await db.query("select public.pos_preview_cash_closure($1::date) as data",[today])).rows[0].data;
+    assert.equal(Number(preview.divisas.net),114);
+    assert.equal(Number(preview.bolivares.net),0);
+    assert.equal(Number(preview.receipt_count),1);
+    assert.equal(Number(preview.missing_tender_count),0);
+    const closureKey = "00000000-0000-4000-8000-000000000099";
+    const created = (await db.query(
+      "select public.pos_create_cash_closure($1::date,$2,0,114,'Cierre sin diferencia') as data",
+      [today,closureKey],
+    )).rows[0].data;
+    assert.equal(created.status,"exacto");
+    assert.equal(Number(created.usd_expected),114);
+    assert.equal(created.movements.length,1);
+    assert.equal(created.movements[0].receipt_id,closeResult.receipt.id);
+    const retry = (await db.query(
+      "select public.pos_create_cash_closure($1::date,$2,0,114,'Reintento') as data",
+      [today,closureKey],
+    )).rows[0].data;
+    assert.equal(retry.id,created.id);
+    await assert.rejects(db.query(
+      "select public.pos_create_cash_closure($1::date,$2,0,114,'Otra clave')",
+      [today,"00000000-0000-4000-8000-000000000098"],
+    ),/ya proceso el cierre/);
+    const secondCashier = "00000000-0000-4000-8000-000000000097";
+    await db.exec("reset role");
+    await db.exec(`insert into public.profiles(id,role,is_active,full_name,username) values('${secondCashier}','cajero',true,'Caja Dos','caja02')`);
+    await db.exec(`set role authenticated; set test.actor='${secondCashier}'`);
+    const ownPreview = (await db.query("select public.pos_preview_cash_closure($1::date) as data",[today])).rows[0].data;
+    assert.equal(Number(ownPreview.receipt_count),0);
+    assert.equal(ownPreview.existing_closure_id,null);
+    await db.exec(`set test.actor='${cashier}'`);
+    const ownList = (await db.query("select * from public.pos_list_cash_closures(null,null,0)")).rows;
+    assert.equal(ownList.length,1);
+    await db.exec(`set test.actor='${admin}'`);
+    const adminList = (await db.query("select * from public.pos_list_cash_closures(null,null,0)")).rows;
+    assert.equal(adminList.length,1);
   } finally { await db.close(); }
 });
 

@@ -5,6 +5,7 @@ import { parsePosAvailability, parsePosOrder, validPosPayment, type PosAvailabil
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { parseCommercialProduct, type CommercialProduct } from "@/lib/catalog/commercial";
 import { filterPosSku } from "@/lib/pos/catalog";
+import { revalidatePath } from "next/cache";
 
 type Result = { order?: PosOrder; availability?: PosAvailability; error?: string; definitive?: boolean };
 
@@ -70,4 +71,48 @@ export async function deleteExpiredPosOrderFromCard(orderId: string): Promise<Re
   const order = parsePosOrder(current.data);
   if (order.status !== "en_proceso") return { error: "Solo se pueden eliminar ordenes impagas.", definitive: true };
   return deleteExpiredPosOrder(orderId,order.revision);
+}
+
+function parseClosureAmount(value: string): number | null {
+  if (!/^\d{1,12}(,\d{1,2})?$/.test(value)) return null;
+  const amount = Number(value.replace(",", "."));
+  return Number.isFinite(amount) && amount >= 0 && amount <= 999999999999.99
+    ? Math.round(amount * 100) / 100
+    : null;
+}
+
+export async function processPosCashClosure(input: {
+  date: string;
+  key: string;
+  vesDeclared: string;
+  usdDeclared: string;
+  comment: string;
+}): Promise<{ closure?: unknown; error?: string }> {
+  await requirePosProfile();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.key)
+    || typeof input.comment !== "string" || input.comment.length > 1000) {
+    return { error: "Revisa los datos del cierre." };
+  }
+  const vesDeclared = parseClosureAmount(input.vesDeclared);
+  const usdDeclared = parseClosureAmount(input.usdDeclared);
+  if (vesDeclared === null || usdDeclared === null) {
+    return { error: "Ingresa montos válidos con hasta dos decimales y separador coma." };
+  }
+  const client = await createSupabaseServerClient("pos");
+  const { data, error } = await client.rpc("pos_create_cash_closure", {
+    p_date: input.date,
+    p_key: input.key,
+    p_ves_declared: vesDeclared,
+    p_usd_declared: usdDeclared,
+    p_comment: input.comment,
+  });
+  if (error) {
+    if (["PGRST202", "42883"].includes(error.code)) return { error: "Falta aplicar la migración de cierre de caja en Supabase." };
+    if (error.code === "23505") return { error: "Este usuario ya procesó el cierre de esta fecha." };
+    return { error: error.message || "No se pudo procesar el cierre de caja." };
+  }
+  revalidatePath("/pos/transacciones");
+  revalidatePath("/pos/cierre-caja");
+  return { closure: data };
 }

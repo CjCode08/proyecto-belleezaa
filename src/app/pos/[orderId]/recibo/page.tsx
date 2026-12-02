@@ -28,7 +28,9 @@ export default async function ReceiptPage({ params, searchParams }: {
   const transactionQuery = transactionParams.toString();
   const backHref = search.origen === "transacciones"
     ? `/pos/transacciones${transactionQuery ? `?${transactionQuery}` : ""}`
-    : `/pos?vista=recibos${transactionQuery ? `&${transactionQuery}` : ""}`;
+    : search.origen === "administracion"
+      ? `/administracion/ventas${transactionQuery ? `?${transactionQuery}` : ""}`
+      : `/pos?vista=recibos${transactionQuery ? `&${transactionQuery}` : ""}`;
   const client = await createSupabaseServerClient("pos");
   const { data, error } = await client.rpc("pos_get_order", { p_order: orderId });
   if (error || !data) return <main className="p-6"><p role="alert">No se pudo consultar el recibo. <Link href={backHref} className="underline">Volver a {search.origen === "transacciones" ? "transacciones" : "caja"}</Link></p></main>;
