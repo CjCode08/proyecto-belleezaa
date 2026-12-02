@@ -17,11 +17,13 @@ export const instant = false;
 const pageSize = 24;
 const dateFormat = new Intl.DateTimeFormat("es-VE", { dateStyle: "medium", timeZone: "UTC" });
 const bolivarAmountFormat = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-function transactionsHref(from: string, to: string, currency: string, page: number) {
+function transactionsHref(from: string, to: string, currency: string, seller: string, cashier: string, page: number) {
   const params = new URLSearchParams();
   if (from) params.set("desde", from);
   if (to) params.set("hasta", to);
   if (currency) params.set("moneda", currency);
+  if (seller) params.set("vendedor", seller);
+  if (cashier) params.set("caja", cashier);
   if (page > 1) params.set("pagina", String(page));
   const query = params.toString();
   return query ? `/pos/transacciones?${query}` : "/pos/transacciones";
@@ -30,23 +32,33 @@ function transactionsHref(from: string, to: string, currency: string, page: numb
 export default async function TransactionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ desde?: string | string[]; hasta?: string | string[]; moneda?: string | string[]; pagina?: string | string[] }>;
+  searchParams: Promise<{ desde?: string | string[]; hasta?: string | string[]; moneda?: string | string[]; vendedor?: string | string[]; caja?: string | string[]; pagina?: string | string[] }>;
 }) {
   await connection();
   const profile = await requirePosProfile();
   const params = await searchParams;
-  const { from, to, currency: selectedCurrency, valid: validFilters } = parsePosFilters(params);
+  const { from, to, currency: selectedCurrency, seller: selectedSeller, cashier: selectedCashier, valid: validFilters } = parsePosFilters(params);
   const requestedPage = typeof params.pagina === "string" && /^\d+$/.test(params.pagina) ? Number(params.pagina) : 1;
   const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 41667 ? requestedPage : 1;
   const client = await createSupabaseServerClient("pos");
+  const sellersResult = await client.rpc("pos_list_transaction_sellers");
+  const sellers = Array.isArray(sellersResult.data) ? sellersResult.data as Array<{ seller_id: string; seller_name: string; seller_username: string }> : [];
+  const cashiersResult = await client.rpc("pos_list_transaction_cashiers");
+  const cashiers = Array.isArray(cashiersResult.data) ? cashiersResult.data as Array<{ cashier_id: string; cashier_name: string; cashier_username: string }> : [];
   const result = validFilters
-    ? await client.rpc("pos_list_money_movements_filtered", { p_from: from || null, p_to: to || null, p_currency: selectedCurrency || null, p_offset: (page - 1) * pageSize })
+    ? await client.rpc("pos_list_money_movements_filtered", { p_from: from || null, p_to: to || null, p_currency: selectedCurrency || null, p_seller: selectedSeller || null, p_cashier: selectedCashier || null, p_offset: (page - 1) * pageSize })
     : null;
   const summaryResult = validFilters
-    ? await client.rpc("pos_get_money_movement_summary", { p_from: from || null, p_to: to || null, p_currency: selectedCurrency || null })
+    ? await client.rpc("pos_get_money_movement_summary", { p_from: from || null, p_to: to || null, p_currency: selectedCurrency || null, p_seller: selectedSeller || null, p_cashier: selectedCashier || null })
     : null;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  const closurePreviewResult = await client.rpc("pos_preview_cash_closure", { p_date: today });
+  const closureCashiersResult = await client.rpc("pos_list_closure_cashiers");
+  const closureCashiers = Array.isArray(closureCashiersResult.data) ? closureCashiersResult.data as Array<{ cashier_id: string; cashier_name: string; cashier_username: string }> : [];
+  const initialClosureCashier = profile.role === "admin" ? closureCashiers[0]?.cashier_id ?? null : null;
+  const closurePreviewResult = await client.rpc("pos_preview_cash_closure", {
+    p_date: today,
+    p_cashier: initialClosureCashier,
+  });
   if (result?.error) console.error("No se pudieron consultar las transacciones:", result.error.code, result.error.message);
   if (summaryResult?.error) console.error("No se pudo consultar el resumen de transacciones:", summaryResult.error.code, summaryResult.error.message);
   const transactions = result?.data ?? [];
@@ -78,6 +90,8 @@ export default async function TransactionsPage({
   if (from) receiptQuery.set("desde", from);
   if (to) receiptQuery.set("hasta", to);
   if (selectedCurrency) receiptQuery.set("moneda", selectedCurrency);
+  if (selectedSeller) receiptQuery.set("vendedor", selectedSeller);
+  if (selectedCashier) receiptQuery.set("caja", selectedCashier);
   if (page > 1) receiptQuery.set("pagina", String(page));
 
   return (
@@ -93,8 +107,20 @@ export default async function TransactionsPage({
 
         <form action="/pos/transacciones" method="get" className="my-5 flex flex-wrap items-end gap-3">
           <DateCurrencyFilters from={from} to={to} currency={selectedCurrency} />
+          <label className="min-w-0 flex-1 basis-44 text-sm font-medium">Vendedor
+            <select name="vendedor" defaultValue={selectedSeller} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-slate-900 focus:border-rose-500 focus:ring-2 focus:ring-rose-200">
+              <option value="">Todos</option>
+              {sellers.map((seller) => <option key={seller.seller_id} value={seller.seller_id}>{seller.seller_name}{seller.seller_username ? ` (${seller.seller_username})` : ""}</option>)}
+            </select>
+          </label>
+          <label className="min-w-0 flex-1 basis-44 text-sm font-medium">Usuario de caja
+            <select name="caja" defaultValue={selectedCashier} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-slate-900 focus:border-rose-500 focus:ring-2 focus:ring-rose-200">
+              <option value="">Todas las cajas</option>
+              {cashiers.map((cashier) => <option key={cashier.cashier_id} value={cashier.cashier_id}>{cashier.cashier_name}{cashier.cashier_username ? ` (${cashier.cashier_username})` : ""}</option>)}
+            </select>
+          </label>
           <button type="submit" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white hover:bg-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"><Search size={17} aria-hidden="true" /> Filtrar</button>
-          {(from || to || selectedCurrency) && <Link href="/pos/transacciones" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-rose-200 px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50">Limpiar</Link>}
+          {(from || to || selectedCurrency || selectedSeller || selectedCashier) && <Link href="/pos/transacciones" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-rose-200 px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50">Limpiar</Link>}
         </form>
 
         <section aria-label="Cierre de caja del día" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-rose-100 bg-white p-4">
@@ -103,13 +129,13 @@ export default async function TransactionsPage({
             ? <p role="alert" className="text-sm text-red-700">Falta aplicar la migración de cierre de caja en Supabase.</p>
             : closurePreview?.existing_closure_id
               ? <Link href={`/pos/cierre-caja?cierre=${closurePreview.existing_closure_id}`} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-200 px-4 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">Ver cierre de hoy</Link>
-              : <CashClosureDialog preview={closurePreview} />}
+              : <CashClosureDialog preview={closurePreview} cashiers={closureCashiers} role={profile.role} today={today} />}
         </section>
 
         {missingCashierMigration && <p role="alert" className="mb-4 text-sm text-red-700">Falta aplicar la migración de usuario de Caja en Supabase para identificar los cobros.</p>}
         {missingSummaryMigration && <p role="alert" className="mb-4 text-sm text-red-700">Falta aplicar la migración de totales y vendedor en Supabase.</p>}
         {!validFilters ? <p role="alert" className="text-sm text-red-700">Revisa las fechas y la moneda: Desde debe ser anterior o igual a Hasta.</p>
-          : result?.error ? <p role="alert" className="text-sm text-red-700">{errorMessage} <Link href={transactionsHref(from, to, selectedCurrency, page)} prefetch={false} className="font-semibold underline">Reintentar</Link></p>
+          : result?.error ? <p role="alert" className="text-sm text-red-700">{errorMessage} <Link href={transactionsHref(from, to, selectedCurrency, selectedSeller, selectedCashier, page)} prefetch={false} className="font-semibold underline">Reintentar</Link></p>
             : <>
                 {summary && <section aria-label="Totales por moneda" className="mb-5 grid gap-3 sm:grid-cols-2">
                   {([
@@ -164,9 +190,9 @@ export default async function TransactionsPage({
               </div>}
 
         {validFilters && !result?.error && (page > 1 || transactions.length > pageSize) && <nav aria-label="Páginas de transacciones" className="mt-5 flex flex-wrap items-center gap-4 text-sm">
-          {page > 1 && <Link href={transactionsHref(from, to, selectedCurrency, page - 1)} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-rose-700 underline">Anterior</Link>}
+          {page > 1 && <Link href={transactionsHref(from, to, selectedCurrency, selectedSeller, selectedCashier, page - 1)} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-rose-700 underline">Anterior</Link>}
           <span>Página {page}</span>
-          {transactions.length > pageSize && page < 41667 && <Link href={transactionsHref(from, to, selectedCurrency, page + 1)} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-rose-700 underline">Siguiente</Link>}
+          {transactions.length > pageSize && page < 41667 && <Link href={transactionsHref(from, to, selectedCurrency, selectedSeller, selectedCashier, page + 1)} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-rose-700 underline">Siguiente</Link>}
         </nav>}
             </>}
       </div>

@@ -328,20 +328,32 @@ export type Database = {
         Returns: { movement_type: string; receipt_id: string; order_id: string; paid_on: string; currency: string; method: string; amount: number | null; reference: string | null; comment: string; registered_at: string }[];
       };
       pos_list_money_movements_filtered: {
-        Args: { p_from: string | null; p_to: string | null; p_currency: string | null; p_offset: number };
+        Args: { p_from: string | null; p_to: string | null; p_currency: string | null; p_seller: string | null; p_cashier: string | null; p_offset: number };
         Returns: { movement_type: string; receipt_id: string; order_id: string; paid_on: string; currency: string; method: string; amount: number | null; reference: string | null; comment: string; registered_at: string; cashier_name: string | null; cashier_username: string | null; advisor_name: string | null; advisor_username: string | null }[];
       };
+      pos_list_transaction_cashiers: {
+        Args: Record<string, never>;
+        Returns: { cashier_id: string; cashier_name: string; cashier_username: string }[];
+      };
+      pos_list_transaction_sellers: {
+        Args: Record<string, never>;
+        Returns: { seller_id: string; seller_name: string; seller_username: string }[];
+      };
       pos_get_money_movement_summary: {
-        Args: { p_from: string | null; p_to: string | null; p_currency: string | null };
+        Args: { p_from: string | null; p_to: string | null; p_currency: string | null; p_seller: string | null; p_cashier: string | null };
         Returns: Json;
       };
       pos_preview_cash_closure: {
-        Args: { p_date: string };
+        Args: { p_date: string; p_cashier: string | null };
         Returns: Json;
       };
       pos_create_cash_closure: {
-        Args: { p_date: string; p_key: string; p_ves_declared: number; p_usd_declared: number; p_comment: string };
+        Args: { p_date: string; p_key: string; p_ves_declared: number; p_usd_declared: number; p_comment: string; p_cashier: string | null };
         Returns: Json;
+      };
+      pos_list_closure_cashiers: {
+        Args: Record<string, never>;
+        Returns: { cashier_id: string; cashier_name: string; cashier_username: string }[];
       };
       pos_list_cash_closures: {
         Args: { p_from: string | null; p_to: string | null; p_offset: number };

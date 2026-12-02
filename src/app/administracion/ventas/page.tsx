@@ -6,6 +6,7 @@ import { canAccessAdministration } from "@/lib/auth/staff-destination";
 import { getActiveProfile } from "@/lib/auth/active-profile";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { RefreshAdminSales } from "../refresh-sales";
+import { SalesHistoryFilters } from "./sales-history-filters";
 
 export const metadata: Metadata = { title: "Belleezaa | Ventas" };
 export const instant = false;
@@ -78,8 +79,10 @@ export default async function SalesHistoryPage({
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
-  const from = typeof params.desde === "string" && isDate(params.desde) ? params.desde : today;
-  const to = typeof params.hasta === "string" && isDate(params.hasta) ? params.hasta : today;
+  const rawFrom = typeof params.desde === "string" ? params.desde : "";
+  const rawTo = typeof params.hasta === "string" ? params.hasta : "";
+  const from = isDate(rawFrom) ? rawFrom : today;
+  const to = isDate(rawTo) ? rawTo : today;
   const validRange = from <= to;
   const requestedPage = typeof params.pagina === "string" && /^\d+$/.test(params.pagina) ? Number(params.pagina) : 1;
   const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 ? requestedPage : 1;
@@ -108,16 +111,7 @@ export default async function SalesHistoryPage({
           <Link href="/administracion" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-rose-200 px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50">Volver al panel</Link>
         </header>
 
-        <form action="/administracion/ventas" method="get" className="mt-5 grid gap-3 border-b border-rose-100 pb-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-end">
-          <label htmlFor="sales-history-from" className="text-sm font-semibold">Desde
-            <input id="sales-history-from" name="desde" type="date" required value={from} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 focus:border-rose-500 focus:ring-2 focus:ring-rose-200" />
-          </label>
-          <label htmlFor="sales-history-to" className="text-sm font-semibold">Hasta
-            <input id="sales-history-to" name="hasta" type="date" required value={to} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 focus:border-rose-500 focus:ring-2 focus:ring-rose-200" />
-          </label>
-          <button type="submit" className="min-h-11 rounded-lg bg-rose-700 px-5 text-sm font-semibold text-white hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700">Filtrar</button>
-          <Link href="/administracion/ventas" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-rose-200 px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50">Hoy</Link>
-        </form>
+        <SalesHistoryFilters initialFrom={from} initialTo={to} today={today} />
 
         {!validRange ? (
           <p role="alert" className="mt-5 border-l-4 border-amber-500 bg-amber-50 p-4 text-sm text-amber-950">La fecha Desde debe ser anterior o igual a la fecha Hasta.</p>

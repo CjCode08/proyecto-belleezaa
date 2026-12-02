@@ -24,8 +24,12 @@ test("el panel administrativo enlaza al historial de ventas", () => {
 
 test("el historial de ventas incluye fechas, monedas, atención, vendedor y recibos", async () => {
   const salesSource = await readFile(new URL("../src/app/administracion/ventas/page.tsx", import.meta.url), "utf8");
-  assert.match(salesSource, /name="desde"/);
-  assert.match(salesSource, /name="hasta"/);
+  const filtersSource = await readFile(new URL("../src/app/administracion/ventas/sales-history-filters.tsx", import.meta.url), "utf8");
+  assert.match(salesSource, /SalesHistoryFilters/);
+  assert.match(filtersSource, /name="desde"/);
+  assert.match(filtersSource, /name="hasta"/);
+  assert.match(filtersSource, /router\.push/);
+  assert.match(filtersSource, /from > to/);
   assert.match(salesSource, /Totales globales/);
   assert.match(salesSource, /Totales por vendedor/);
   assert.match(salesSource, /Atención/);

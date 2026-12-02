@@ -87,6 +87,7 @@ export async function processPosCashClosure(input: {
   vesDeclared: string;
   usdDeclared: string;
   comment: string;
+  cashierId?: string;
 }): Promise<{ closure?: unknown; error?: string }> {
   await requirePosProfile();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)
@@ -106,6 +107,7 @@ export async function processPosCashClosure(input: {
     p_ves_declared: vesDeclared,
     p_usd_declared: usdDeclared,
     p_comment: input.comment,
+    p_cashier: input.cashierId || null,
   });
   if (error) {
     if (["PGRST202", "42883"].includes(error.code)) return { error: "Falta aplicar la migración de cierre de caja en Supabase." };
@@ -115,4 +117,22 @@ export async function processPosCashClosure(input: {
   revalidatePath("/pos/transacciones");
   revalidatePath("/pos/cierre-caja");
   return { closure: data };
+}
+
+export async function previewPosCashClosure(input: {
+  date: string;
+  cashierId?: string;
+}): Promise<{ preview?: unknown; error?: string }> {
+  await requirePosProfile();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)
+    || (input.cashierId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.cashierId))) {
+    return { error: "Revisa la fecha y la caja seleccionada." };
+  }
+  const client = await createSupabaseServerClient("pos");
+  const { data, error } = await client.rpc("pos_preview_cash_closure", {
+    p_date: input.date,
+    p_cashier: input.cashierId || null,
+  });
+  if (error) return { error: error.message || "No se pudo consultar el cierre." };
+  return { preview: data };
 }

@@ -581,7 +581,7 @@ test("Transacciones muestra cada cobro en una fila con filtros y enlace al recib
       if (id === "@/lib/auth/pos-access") return { requirePosProfile: async () => ({ full_name: "Caja" }) };
       if (id === "@/lib/pos/order") return { posMethods, posMoney };
       if (id === "@/lib/pos/filters") return { parsePosFilters };
-      if (id === "@/lib/supabase/server") return { createSupabaseServerClient: async () => ({ rpc: async (name, args) => { if (name === "pos_list_money_movements_filtered") query = { name, args }; return { data: name === "pos_get_money_movement_summary" ? summary : data, error: null }; } }) };
+      if (id === "@/lib/supabase/server") return { createSupabaseServerClient: async () => ({ rpc: async (name, args) => { if (name === "pos_list_money_movements_filtered") query = { name, args }; const rpcData = name === "pos_get_money_movement_summary" ? summary : name === "pos_list_transaction_sellers" ? [{ seller_id: seller, seller_name: "Vendedor Uno", seller_username: "vendedor01" }] : name === "pos_list_transaction_cashiers" ? [{ cashier_id: cashier, cashier_name: "Caja Uno", cashier_username: "caja01" }] : data; return { data: rpcData, error: null }; } }) };
       if (id === "../date-currency-filters") return filterExports;
       if (id === "../navigation") return { PosNavigation: () => null };
       if (id === "../cash-closure-dialog") return { CashClosureDialog: () => null };
@@ -593,10 +593,15 @@ test("Transacciones muestra cada cobro en una fila con filtros y enlace al recib
   assert.equal(query.args.p_from,"2026-11-01");
   assert.equal(query.args.p_to,"2026-11-30");
   assert.equal(query.args.p_currency,"bolivares");
+  assert.equal(query.args.p_seller,null);
+  assert.equal(query.args.p_cashier,null);
   assert.match(html,/Moneda de pago/);
+  assert.match(html,/Vendedor/);
+  assert.match(html,/Usuario de caja/);
+  assert.match(html,/Vendedor Uno \(vendedor01\)/);
   assert.match(html,/<table/);
   for (const heading of ["Fecha de pago", "Movimiento", "Usuario de caja", "Vendedor", "Modalidad", "Forma de pago", "Monto", "Referencia", "Recibo", "Comentarios"]) assert.ok(html.includes(`>${heading}</th>`));
-  assert.equal((html.match(/caja01/g) ?? []).length, 2);
+  assert.equal((html.match(/caja01/g) ?? []).length, 3);
   assert.ok(html.includes("caja02"));
   assert.ok(html.includes("vendedor01"));
   assert.ok(html.includes("Vendedor Uno"));
@@ -702,6 +707,8 @@ test("el recibo abrevia orden y recibo y muestra monto entregado sin alterar sus
   assert.ok(!filteredHtml.includes(`/pos?orden=${orderId}`));
   const transactionsHtml = renderToStaticMarkup(await exports.default({ params: Promise.resolve({ orderId }), searchParams: Promise.resolve({ origen: "transacciones", desde: "2026-11-01", moneda: "bolivares", pagina: "2" }) }));
   assert.ok(transactionsHtml.includes("/pos/transacciones?desde=2026-11-01&amp;moneda=bolivares&amp;pagina=2"));
+  const sellerFilteredHtml = renderToStaticMarkup(await exports.default({ params: Promise.resolve({ orderId }), searchParams: Promise.resolve({ origen: "transacciones", vendedor: "00000000-0000-4000-8000-000000000001" }) }));
+  assert.ok(sellerFilteredHtml.includes("/pos/transacciones?vendedor=00000000-0000-4000-8000-000000000001"));
 });
 
 test("monto recibido calcula diferencia y vuelto sin perder centimos", () => {
@@ -1073,22 +1080,40 @@ test("cierre de caja diario es individual, idempotente y conserva movimientos", 
   const db = await fixture();
   try {
     await save(db,1,"divisas");
-    for (const migration of ["20261126110000_pos_payment_tender.sql", "20261126120000_pos_excess_and_cash_movements.sql", "20261202140000_pos_individual_cash_closure.sql"]) {
+    for (const migration of ["20261126110000_pos_payment_tender.sql", "20261126120000_pos_excess_and_cash_movements.sql", "20261202140000_pos_individual_cash_closure.sql", "20261202150000_pos_transaction_seller_filter.sql", "20261202160000_pos_transaction_cashier_filter.sql"]) {
       await db.exec(await readFile(new URL(`../supabase/migrations/${migration}`, import.meta.url), "utf8"));
     }
     await db.exec("set role authenticated");
+    const sellerOptions = (await db.query("select * from public.pos_list_transaction_sellers()")).rows;
+    assert.ok(sellerOptions.some((row) => row.seller_id === seller));
+    const cashierOptions = (await db.query("select * from public.pos_list_transaction_cashiers()")).rows;
+    assert.ok(cashierOptions.some((row) => row.cashier_id === cashier));
     const today = (await db.query("select (now() at time zone 'America/Caracas')::date::text as day")).rows[0].day;
     const closeResult = (await db.query(
       "select public.pos_close_order_with_excess($1,2,$2,'divisas','efectivo','',($3)::date,'Prueba',114,114,false) as data",
       [order,key,today],
     )).rows[0].data;
     assert.ok(closeResult.receipt.id);
+    const sellerMovements = (await db.query(
+      "select * from public.pos_list_money_movements_filtered(null,null,null,$1::uuid,0)",
+      [seller],
+    )).rows;
+    assert.equal(sellerMovements.length,1);
+    const sellerSummary = (await db.query(
+      "select public.pos_get_money_movement_summary(null,null,null,$1::uuid) as data",
+      [seller],
+    )).rows[0].data;
+    assert.equal(Number(sellerSummary.divisas.net),114);
     const preview = (await db.query("select public.pos_preview_cash_closure($1::date) as data",[today])).rows[0].data;
     assert.equal(Number(preview.divisas.net),114);
     assert.equal(Number(preview.bolivares.net),0);
     assert.equal(Number(preview.receipt_count),1);
     assert.equal(Number(preview.missing_tender_count),0);
     const closureKey = "00000000-0000-4000-8000-000000000099";
+    await assert.rejects(db.query(
+      "select public.pos_create_cash_closure($1::date,$2,0,113,'',$3)",
+      [today,closureKey,cashier],
+    ),/comentario obligatorio/);
     const created = (await db.query(
       "select public.pos_create_cash_closure($1::date,$2,0,114,'Cierre sin diferencia') as data",
       [today,closureKey],
@@ -1123,9 +1148,11 @@ test("cierre de caja diario es individual, idempotente y conserva movimientos", 
 });
 
 test("filtros POS validan fechas inclusivas y moneda", () => {
-  assert.deepEqual(parsePosFilters({}), { from: "", to: "", currency: "", valid: true });
+  assert.deepEqual(parsePosFilters({}), { from: "", to: "", currency: "", seller: "", cashier: "", valid: true });
   assert.equal(parsePosFilters({ desde: "2026-11-01", hasta: "2026-11-30", moneda: "divisas" }).valid, true);
   assert.equal(parsePosFilters({ desde: "2026-11-26", hasta: "2026-11-26", moneda: "bolivares" }).valid, true);
+  assert.equal(parsePosFilters({ vendedor: seller }).seller, seller);
+  assert.equal(parsePosFilters({ vendedor: "no-es-un-uuid" }).valid, false);
   for (const params of [{ desde: "2026-02-30" }, { desde: "2026-11-30", hasta: "2026-11-01" }, { moneda: "otra" }, { moneda: ["divisas", "bolivares"] }]) {
     assert.equal(parsePosFilters(params).valid, false);
   }

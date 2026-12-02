@@ -13,7 +13,7 @@ export const instant = false;
 
 export default async function ReceiptPage({ params, searchParams }: {
   params: Promise<{ orderId: string }>;
-  searchParams: Promise<{ origen?: string; desde?: string; hasta?: string; moneda?: string; pagina?: string; q?: string }>;
+  searchParams: Promise<{ origen?: string; desde?: string; hasta?: string; moneda?: string; vendedor?: string; caja?: string; pagina?: string; q?: string }>;
 }) {
   await connection();
   await requirePosProfile();
@@ -23,6 +23,8 @@ export default async function ReceiptPage({ params, searchParams }: {
   if (typeof search.desde === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.desde)) transactionParams.set("desde", search.desde);
   if (typeof search.hasta === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.hasta)) transactionParams.set("hasta", search.hasta);
   if (search.moneda === "bolivares" || search.moneda === "divisas") transactionParams.set("moneda", search.moneda);
+  if (typeof search.vendedor === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(search.vendedor)) transactionParams.set("vendedor", search.vendedor);
+  if (typeof search.caja === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(search.caja)) transactionParams.set("caja", search.caja);
   if (typeof search.pagina === "string" && /^\d{1,5}$/.test(search.pagina)) transactionParams.set("pagina", search.pagina);
   if (typeof search.q === "string" && search.q.length <= 120 && search.origen !== "transacciones") transactionParams.set("q", search.q);
   const transactionQuery = transactionParams.toString();

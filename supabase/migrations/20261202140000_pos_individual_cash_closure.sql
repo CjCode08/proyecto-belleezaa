@@ -337,12 +337,247 @@ begin
 end;
 $$;
 
+create function public.pos_list_closure_cashiers()
+returns table (cashier_id uuid, cashier_name text, cashier_username text)
+language plpgsql stable security definer set search_path = '' as $$
+declare v_actor uuid; v_role text;
+begin
+  v_actor := public.pos_require_staff();
+  select p.role into v_role from public.profiles p where p.id = v_actor;
+  if v_role <> 'admin' then
+    return query
+      select v_actor, p.full_name, p.username
+      from public.profiles p where p.id = v_actor;
+  else
+    return query
+      select p.id, p.full_name, p.username
+      from public.profiles p
+      where p.role = 'cajero' and p.is_active is true
+      order by p.full_name, p.username, p.id;
+  end if;
+end;
+$$;
+
+create or replace function public.pos_preview_cash_closure(p_date date, p_cashier uuid)
+returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_actor uuid;
+  v_role text;
+  v_cashier uuid;
+  v_today date;
+begin
+  v_actor := public.pos_require_staff();
+  select p.role into v_role from public.profiles p where p.id = v_actor;
+  v_cashier := case when v_role = 'admin' then p_cashier else v_actor end;
+  v_today := (clock_timestamp() at time zone 'America/Caracas')::date;
+  if p_date is null or p_date < date '1900-01-01' or p_date > v_today then
+    raise exception 'Fecha de cierre invalida' using errcode = '22023';
+  end if;
+  if v_role = 'admin' and (v_cashier is null or not exists (
+    select 1 from public.profiles p where p.id = v_cashier and p.role = 'cajero' and p.is_active is true
+  )) then
+    raise exception 'Selecciona una caja valida' using errcode = '22023';
+  end if;
+
+  return jsonb_build_object(
+    'closure_date', p_date,
+    'bolivares', (
+      select jsonb_build_object(
+        'income', coalesce(sum(case when movement_type = 'ingreso' then amount else 0 end),0),
+        'outgoing', coalesce(sum(case when movement_type = 'vuelto' then amount else 0 end),0),
+        'net', coalesce(sum(case when movement_type = 'ingreso' then amount else -amount end),0)
+      )
+      from (
+        select 'ingreso'::text as movement_type, tender.received_amount as amount
+        from public.pos_receipts receipt
+        join public.pos_payment_tender tender on tender.receipt_id = receipt.id
+        where receipt.cashier_id = v_cashier and receipt.paid_on = p_date and receipt.currency = 'bolivares'
+        union all
+        select 'vuelto'::text, tender.change_amount
+        from public.pos_receipts receipt
+        join public.pos_payment_tender tender on tender.receipt_id = receipt.id
+        where receipt.cashier_id = v_cashier and receipt.paid_on = p_date
+          and receipt.currency = 'bolivares' and receipt.method = 'efectivo' and tender.change_amount > 0
+      ) ves
+    ),
+    'divisas', (
+      select jsonb_build_object(
+        'income', coalesce(sum(case when movement_type = 'ingreso' then amount else 0 end),0),
+        'outgoing', coalesce(sum(case when movement_type = 'vuelto' then amount else 0 end),0),
+        'net', coalesce(sum(case when movement_type = 'ingreso' then amount else -amount end),0)
+      )
+      from (
+        select 'ingreso'::text as movement_type, tender.received_amount as amount
+        from public.pos_receipts receipt
+        join public.pos_payment_tender tender on tender.receipt_id = receipt.id
+        where receipt.cashier_id = v_cashier and receipt.paid_on = p_date and receipt.currency = 'divisas'
+        union all
+        select 'vuelto'::text, tender.change_amount
+        from public.pos_receipts receipt
+        join public.pos_payment_tender tender on tender.receipt_id = receipt.id
+        where receipt.cashier_id = v_cashier and receipt.paid_on = p_date
+          and receipt.currency = 'divisas' and receipt.method = 'efectivo' and tender.change_amount > 0
+      ) usd
+    ),
+    'receipt_count', (select count(*) from public.pos_receipts receipt where receipt.cashier_id = v_cashier and receipt.paid_on = p_date),
+    'missing_tender_count', (
+      select count(*) from public.pos_receipts receipt
+      left join public.pos_payment_tender tender on tender.receipt_id = receipt.id
+      where receipt.cashier_id = v_cashier and receipt.paid_on = p_date and tender.receipt_id is null
+    ),
+    'existing_closure_id', (
+      select closure.id from public.pos_cash_closures closure
+      where closure.cashier_id = v_cashier and closure.closure_date = p_date
+    ),
+    'cashier_id', v_cashier
+  );
+end;
+$$;
+
+create or replace function public.pos_create_cash_closure(
+  p_date date, p_key uuid, p_ves_declared numeric, p_usd_declared numeric, p_comment text, p_cashier uuid
+) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_actor uuid; v_role text; v_cashier uuid; v_today date;
+  v_existing public.pos_cash_closures%rowtype; v_closure public.pos_cash_closures%rowtype;
+  v_ves_income numeric := 0; v_ves_outgoing numeric := 0;
+  v_usd_income numeric := 0; v_usd_outgoing numeric := 0;
+  v_ves_expected numeric; v_usd_expected numeric;
+begin
+  v_actor := public.pos_require_staff();
+  select p.role into v_role from public.profiles p where p.id = v_actor;
+  v_cashier := case when v_role = 'admin' then p_cashier else v_actor end;
+  v_today := (clock_timestamp() at time zone 'America/Caracas')::date;
+  if p_date is null or p_key is null or p_date < date '1900-01-01' or p_date > v_today
+    or p_ves_declared is null or p_usd_declared is null
+    or p_ves_declared < 0 or p_usd_declared < 0
+    or p_ves_declared > 999999999999.99 or p_usd_declared > 999999999999.99
+    or p_ves_declared <> round(p_ves_declared,2) or p_usd_declared <> round(p_usd_declared,2)
+    or p_comment is null or length(p_comment) > 1000 then
+    raise exception 'Datos del cierre invalidos' using errcode = '22023';
+  end if;
+  if v_role = 'admin' and (v_cashier is null or not exists (
+    select 1 from public.profiles p where p.id = v_cashier and p.role = 'cajero' and p.is_active is true
+  )) then
+    raise exception 'Selecciona una caja valida' using errcode = '22023';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('pos-cierre:' || v_cashier::text || ':' || p_date::text,0));
+  select * into v_existing from public.pos_cash_closures closure
+  where closure.cashier_id = v_cashier and closure.closure_date = p_date;
+  if found then
+    if v_existing.closure_key = p_key then return public.pos_get_cash_closure(v_existing.id); end if;
+    raise exception 'Esta caja ya proceso el cierre de esta fecha' using errcode = '23505';
+  end if;
+  if exists (
+    select 1 from public.pos_receipts receipt
+    left join public.pos_payment_tender tender on tender.receipt_id = receipt.id
+    where receipt.cashier_id = v_cashier and receipt.paid_on = p_date and tender.receipt_id is null
+  ) then
+    raise exception 'Hay cobros sin monto recibido registrado; no se puede procesar el cierre' using errcode = '22023';
+  end if;
+
+  select
+    coalesce(sum(case when currency = 'bolivares' and movement_type = 'ingreso' then amount else 0 end),0),
+    coalesce(sum(case when currency = 'bolivares' and movement_type = 'vuelto' then amount else 0 end),0),
+    coalesce(sum(case when currency = 'divisas' and movement_type = 'ingreso' then amount else 0 end),0),
+    coalesce(sum(case when currency = 'divisas' and movement_type = 'vuelto' then amount else 0 end),0)
+  into v_ves_income, v_ves_outgoing, v_usd_income, v_usd_outgoing
+  from (
+    select 'ingreso'::text as movement_type, receipt.currency, tender.received_amount as amount
+    from public.pos_receipts receipt join public.pos_payment_tender tender on tender.receipt_id = receipt.id
+    where receipt.cashier_id = v_cashier and receipt.paid_on = p_date
+    union all
+    select 'vuelto'::text, receipt.currency, tender.change_amount
+    from public.pos_receipts receipt join public.pos_payment_tender tender on tender.receipt_id = receipt.id
+    where receipt.cashier_id = v_cashier and receipt.paid_on = p_date
+      and receipt.method = 'efectivo' and tender.change_amount > 0
+  ) movements;
+  v_ves_expected := round(v_ves_income - v_ves_outgoing,2);
+  v_usd_expected := round(v_usd_income - v_usd_outgoing,2);
+  if (round(p_ves_declared,2) <> v_ves_expected or round(p_usd_declared,2) <> v_usd_expected)
+    and btrim(p_comment) = '' then
+    raise exception 'Agrega un comentario obligatorio por la diferencia del cierre' using errcode = '22023';
+  end if;
+
+  insert into public.pos_cash_closures(
+    closure_key,closure_date,cashier_id,ves_expected,usd_expected,
+    ves_declared,usd_declared,ves_difference,usd_difference,status,comment
+  ) values (
+    p_key,p_date,v_cashier,v_ves_expected,v_usd_expected,
+    round(p_ves_declared,2),round(p_usd_declared,2),
+    round(p_ves_declared-v_ves_expected,2),round(p_usd_declared-v_usd_expected,2),
+    case when round(p_ves_declared,2)=v_ves_expected and round(p_usd_declared,2)=v_usd_expected
+      then 'exacto' else 'diferencia' end,btrim(p_comment)
+  ) returning * into v_closure;
+
+  insert into public.pos_cash_closure_movements(
+    closure_id,movement_type,receipt_id,order_id,paid_on,currency,method,amount,
+    reference,comment,cashier_name,cashier_username,advisor_name,advisor_username,registered_at
+  )
+  select v_closure.id,movement.movement_type,movement.receipt_id,movement.order_id,
+    movement.paid_on,movement.currency,movement.method,movement.amount,movement.reference,
+    movement.comment,movement.cashier_name,movement.cashier_username,movement.advisor_name,
+    movement.advisor_username,movement.registered_at
+  from (
+    select 'ingreso'::text movement_type,receipt.id receipt_id,receipt.order_id,receipt.paid_on,
+      receipt.currency,receipt.method,tender.received_amount amount,receipt.reference,
+      receipt.comment,receipt.created_at registered_at,
+      coalesce(nullif(receipt.snapshot->>'cashier_name',''),cashier.full_name) cashier_name,
+      cashier.username cashier_username,advisor.full_name advisor_name,advisor.username advisor_username
+    from public.pos_receipts receipt
+    join public.profiles cashier on cashier.id=receipt.cashier_id
+    join public.seller_orders seller_order on seller_order.id=receipt.order_id
+    left join public.profiles advisor on advisor.id=seller_order.seller_id
+    join public.pos_payment_tender tender on tender.receipt_id=receipt.id
+    where receipt.cashier_id=v_cashier and receipt.paid_on=p_date
+    union all
+    select 'vuelto',receipt.id,receipt.order_id,receipt.paid_on,receipt.currency,receipt.method,
+      tender.change_amount,receipt.reference,receipt.comment,receipt.created_at,
+      coalesce(nullif(receipt.snapshot->>'cashier_name',''),cashier.full_name),cashier.username,
+      advisor.full_name,advisor.username
+    from public.pos_receipts receipt
+    join public.profiles cashier on cashier.id=receipt.cashier_id
+    join public.seller_orders seller_order on seller_order.id=receipt.order_id
+    left join public.profiles advisor on advisor.id=seller_order.seller_id
+    join public.pos_payment_tender tender on tender.receipt_id=receipt.id
+    where receipt.cashier_id=v_cashier and receipt.paid_on=p_date
+      and receipt.method='efectivo' and tender.change_amount>0
+  ) movement
+  order by movement.registered_at,movement.receipt_id,
+    case when movement.movement_type='ingreso' then 0 else 1 end;
+
+  return public.pos_get_cash_closure(v_closure.id);
+end;
+$$;
+
+create or replace function public.pos_preview_cash_closure(p_date date)
+returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select public.pos_preview_cash_closure(p_date,null::uuid);
+$$;
+
+create or replace function public.pos_create_cash_closure(
+  p_date date, p_key uuid, p_ves_declared numeric, p_usd_declared numeric, p_comment text
+) returns jsonb
+language sql security definer set search_path = '' as $$
+  select public.pos_create_cash_closure(p_date,p_key,p_ves_declared,p_usd_declared,p_comment,null::uuid);
+$$;
+
 revoke all on function public.pos_preview_cash_closure(date),
+  public.pos_preview_cash_closure(date,uuid),
+  public.pos_list_closure_cashiers(),
   public.pos_create_cash_closure(date,uuid,numeric,numeric,text),
+  public.pos_create_cash_closure(date,uuid,numeric,numeric,text,uuid),
   public.pos_list_cash_closures(date,date,integer),
   public.pos_get_cash_closure(uuid) from public, anon, authenticated;
 grant execute on function public.pos_preview_cash_closure(date),
+  public.pos_preview_cash_closure(date,uuid),
+  public.pos_list_closure_cashiers(),
   public.pos_create_cash_closure(date,uuid,numeric,numeric,text),
+  public.pos_create_cash_closure(date,uuid,numeric,numeric,text,uuid),
   public.pos_list_cash_closures(date,date,integer),
   public.pos_get_cash_closure(uuid) to authenticated;
 
