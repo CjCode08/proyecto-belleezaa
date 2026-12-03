@@ -89,21 +89,21 @@ export function CatalogCart({ children, rate, checkoutSiteKey }: { children: Rea
         className="catalog-cart-dialog fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[500px] flex-col overflow-hidden bg-white p-0 text-[#1e1a1c] shadow-2xl open:flex sm:rounded-l-[2rem]">
         <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[#efe6e8] px-5 py-5 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <ShoppingBag aria-hidden="true" size={22} className="shrink-0 text-[#b50638]" />
+            <ShoppingBag aria-hidden="true" size={22} className="shrink-0 text-[#ff0126]" />
             <h2 id="cart-title" className="font-[family-name:var(--font-catalog-heading)] text-2xl font-semibold">Tu carrito</h2>
-            <span className="rounded-full bg-[#ffd9dd] px-3 py-1 text-xs font-semibold text-[#720429]">
+            <span className="rounded-full bg-[#ffd9dd] px-3 py-1 text-xs font-semibold text-[#ff0126]">
               {count} {count === 1 ? "unidad" : "unidades"}
             </span>
           </div>
           <button type="button" aria-label="Cerrar carrito" autoFocus onClick={() => dialogRef.current?.close()}
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[#f5ecee] text-[#1e1a1c] transition-colors hover:bg-[#e9e0e3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[#f5ecee] text-[#1e1a1c] transition-colors hover:bg-[#e9e0e3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">
             <X aria-hidden="true" size={20} />
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8 pt-5 sm:px-6">
         <p className="mt-1 text-sm leading-6 text-[#5b4041]">Precios y disponibilidad sujetos a confirmación. {checkoutSiteKey ? "El envío disponible es solo una prueba." : "Todavía no se pueden enviar pedidos."}</p>
         {(parsed.error || writeError) && <p role="alert" className="mt-3 text-sm text-red-700">{parsed.error || writeError}</p>}
-        {parsed.error && raw !== unavailable && <button type="button" onClick={() => update([])} className="mt-3 min-h-11 font-semibold text-[#92002a] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">Vaciar carrito guardado</button>}
+        {parsed.error && raw !== unavailable && <button type="button" onClick={() => update([])} className="mt-3 min-h-11 font-semibold text-[#ff0126] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Vaciar carrito guardado</button>}
         {parsed.items.length === 0 && !parsed.error && <p className="mt-4 rounded-lg bg-[#fbf1f4] p-4 text-sm text-[#5b4041]">Aún no has agregado productos.</p>}
         <ul className="mt-4 space-y-3">
           {parsed.items.map((item) => (
@@ -111,7 +111,7 @@ export function CatalogCart({ children, rate, checkoutSiteKey }: { children: Rea
               <div className="min-w-0">
                 <p className="break-words font-semibold">{item.name}</p>
                 <p className="mt-1 break-words text-[#5b4041]">{item.size} · {item.color}</p>
-                {totals && totals.prices.has(item.productId) && <p className="mt-2 font-semibold text-[#92002a]">{money.format(totals.prices.get(item.productId)!)} por unidad</p>}
+                {totals && totals.prices.has(item.productId) && <p className="mt-2 font-semibold text-[#ff0126]">{money.format(totals.prices.get(item.productId)!)} por unidad</p>}
                 {rate && totals && totals.prices.has(item.productId) && <p className="mt-1 text-[#5b4041]">
                   Subtotal estimado: {formatVesCents(convertUsdCentsToVesCents(Math.round(totals.prices.get(item.productId)! * 100) * item.quantity, rate))}
                 </p>}
@@ -119,13 +119,13 @@ export function CatalogCart({ children, rate, checkoutSiteKey }: { children: Rea
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <button type="button" aria-label={`Reducir cantidad de ${item.name}, ${item.size}, ${item.color}`}
                   onClick={() => update(parsed.items.flatMap((row) => row.variantId !== item.variantId ? [row] : row.quantity > 1 ? [{ ...row, quantity: row.quantity - 1 }] : []))}
-                  className="min-h-11 min-w-11 rounded-lg border border-[#d9c6c8] hover:bg-[#fbf1f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">−</button>
+                  className="min-h-11 min-w-11 rounded-lg border border-[#d9c6c8] hover:bg-[#fbf1f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">−</button>
                 <span aria-label="Cantidad">{item.quantity}</span>
                 <button type="button" aria-label={`Aumentar cantidad de ${item.name}, ${item.size}, ${item.color}`}
                   disabled={item.quantity >= 999} onClick={() => update(parsed.items.map((row) => row.variantId === item.variantId ? { ...row, quantity: row.quantity + 1 } : row))}
-                  className="min-h-11 min-w-11 rounded-lg border border-[#d9c6c8] hover:bg-[#fbf1f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638] disabled:opacity-40">+</button>
+                  className="min-h-11 min-w-11 rounded-lg border border-[#d9c6c8] hover:bg-[#fbf1f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126] disabled:opacity-40">+</button>
                 <button type="button" onClick={() => update(parsed.items.filter((row) => row.variantId !== item.variantId))}
-                  className="min-h-11 px-2 font-semibold text-[#92002a] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">Quitar</button>
+                  className="min-h-11 px-2 font-semibold text-[#ff0126] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Quitar</button>
               </div>
             </li>
           ))}
@@ -145,10 +145,10 @@ export function CartLink() {
   if (!cart) throw new Error("El carrito no está disponible.");
   const count = cart.items.reduce((total, item) => total + item.quantity, 0);
   return (
-    <button type="button" onClick={cart.openCart} aria-haspopup="dialog" aria-controls="carrito" aria-label={`Ver tu Carrito: ${count} ${count === 1 ? "unidad" : "unidades"}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[#1e1a1c] hover:bg-[#fbf1f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">
+    <button type="button" onClick={cart.openCart} aria-haspopup="dialog" aria-controls="carrito" aria-label={`Ver tu Carrito: ${count} ${count === 1 ? "unidad" : "unidades"}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[#1e1a1c] hover:bg-[#fbf1f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">
       <ShoppingBag aria-hidden="true" size={20} />
       <span>Ver tu Carrito</span>
-      <span aria-hidden="true" className="rounded-full bg-[#b50638] px-2 py-0.5 text-xs text-white">{count}</span>
+      <span aria-hidden="true" className="rounded-full bg-[#ff0126] px-2 py-0.5 text-xs text-white">{count}</span>
     </button>
   );
 }
@@ -182,7 +182,7 @@ export function AddToCart({ productId, name, prices, variants }: { productId: st
         </select>
       </label>
       {selectedVariant && <p aria-live="polite" className="text-xs text-[#5b4041]">Disponibles: {selectedVariant.stock} {selectedVariant.stock === 1 ? "unidad" : "unidades"}</p>}
-      <button type="button" disabled={cart.disabled || variants.length === 0} onClick={add} className="min-h-11 w-full rounded-lg bg-[#b50638] px-2 text-xs font-semibold text-white transition-colors hover:bg-[#92002a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638] disabled:cursor-not-allowed disabled:opacity-50 lg:border lg:border-[#d9c6c8] lg:bg-white lg:text-[#92002a] lg:hover:border-[#b50638] lg:hover:bg-[#fbf1f4]">Añadir al carrito</button>
+      <button type="button" disabled={cart.disabled || variants.length === 0} onClick={add} className="min-h-11 w-full rounded-lg bg-[#ff0126] px-2 text-xs font-semibold text-white transition-colors hover:bg-[#ff0126] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126] disabled:cursor-not-allowed disabled:opacity-50 lg:border lg:border-[#d9c6c8] lg:bg-white lg:text-[#ff0126] lg:hover:border-[#ff0126] lg:hover:bg-[#fbf1f4]">Añadir al carrito</button>
       {message && <p role="status" className="text-xs text-[#5b4041]">{message}</p>}
     </div>
   );

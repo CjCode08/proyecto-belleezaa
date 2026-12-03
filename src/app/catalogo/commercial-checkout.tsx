@@ -177,7 +177,7 @@ export function CommercialCheckout({ items, payment, setPayment, rateAvailable, 
     <h3 id="commercial-checkout-title" className="text-lg font-semibold">Datos para tu pedido</h3>
     <p className="mt-2 text-sm text-[#5b5550]">{siteKey ? mode === "test" ? "Solicitud de prueba: no es una compra real." : "El vendedor confirmará precios y disponibilidad." : "Los pedidos todavía no están disponibles."}</p>
     {sessionError && <p role="alert" className="mt-3 text-sm text-red-700">{sessionError}</p>}
-    {session?.kind === "saved" && siteKey ? <div className="mt-4 text-sm"><p>Solicitud guardada. Debes enviar el mensaje desde WhatsApp.</p>{session.cartError && <p role="alert" className="text-red-700">Revisa el carrito antes de iniciar otra solicitud.</p>}<button type="button" className="mt-3 min-h-11 font-semibold text-[#92002a] underline" onClick={() => navigate(session, popup())}>Abrir WhatsApp</button><button type="button" className="ml-4 min-h-11 font-semibold text-[#92002a] underline" onClick={() => { try { save(key, null); } catch { setError("No se pudo iniciar otra solicitud."); } }}>Iniciar otra solicitud</button></div> : <form onSubmit={submit} noValidate aria-label="Datos para tu pedido">
+    {session?.kind === "saved" && siteKey ? <div className="mt-4 text-sm"><p>Solicitud guardada. Debes enviar el mensaje desde WhatsApp.</p>{session.cartError && <p role="alert" className="text-red-700">Revisa el carrito antes de iniciar otra solicitud.</p>}<button type="button" className="mt-3 min-h-11 font-semibold text-[#ff0126] underline" onClick={() => navigate(session, popup())}>Abrir WhatsApp</button><button type="button" className="ml-4 min-h-11 font-semibold text-[#ff0126] underline" onClick={() => { try { save(key, null); } catch { setError("No se pudo iniciar otra solicitud."); } }}>Iniciar otra solicitud</button></div> : <form onSubmit={submit} noValidate aria-label="Datos para tu pedido">
       <p aria-live="polite" className="sr-only">{fieldAnnouncement}</p>
       {session?.kind === "pending" && siteKey && <p role="status" className="mt-3 text-sm">El reintento conservará los datos de la solicitud anterior.</p>}
       <fieldset disabled={busy || !!session || !!sessionError} className="mt-4 grid gap-3">
@@ -222,12 +222,12 @@ export function CommercialCheckout({ items, payment, setPayment, rateAvailable, 
             <p id="commercial-address-help" className="mt-1 text-xs text-[#5b5550]">Incluye calle, casa o edificio, sector y punto de referencia.</p>
             {fieldErrors.address && <p id="commercial-address-error" className={fieldError}>{fieldErrors.address}</p>}
           </div>
-          <p className="text-sm text-[#92002a]">En pedidos mayores a $10, el delivery es gratis en San Diego, Naguanagua y Valencia, Carabobo.</p>
+          <p className="text-sm text-[#ff0126]">En pedidos mayores a $10, el delivery es gratis en San Diego, Naguanagua y Valencia, Carabobo.</p>
         </>}
       </fieldset>
       <p className="mt-4 text-sm text-[#5b5550]">El costo de delivery o envío se acuerda con el vendedor y no está incluido en el total.</p>
       {siteKey && cartOpen && <CheckoutTurnstile siteKey={siteKey} onToken={setToken} resetCount={resetCount} />}
-      <button type="submit" enterKeyHint="send" disabled={!siteKey || busy || !!sessionError} className="mt-4 min-h-11 rounded-md bg-[#b50638] px-4 font-semibold text-white disabled:opacity-50">{busy ? "Preparando WhatsApp…" : siteKey ? mode === "test" ? "Continuar a WhatsApp (prueba)" : "Continuar a WhatsApp" : "Envío de pedidos próximamente"}</button>
+      <button type="submit" enterKeyHint="send" disabled={!siteKey || busy || !!sessionError} className="mt-4 min-h-11 rounded-md bg-[#ff0126] px-4 font-semibold text-white disabled:opacity-50">{busy ? "Preparando WhatsApp…" : siteKey ? mode === "test" ? "Continuar a WhatsApp (prueba)" : "Continuar a WhatsApp" : "Envío de pedidos próximamente"}</button>
     </form>}
     {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
   </section>;

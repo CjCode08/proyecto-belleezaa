@@ -78,7 +78,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#faf9f6] px-5 py-12 text-[#1e1a1c]">
         <section className="w-full max-w-lg rounded-2xl border border-rose-100 bg-white p-8 text-center shadow-sm sm:p-10">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#b50638]">Belleezaa</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#ff0126]">Belleezaa</p>
           <h1 className="mt-4 text-2xl font-semibold sm:text-3xl">Estamos actualizando nuestro catálogo</h1>
           <p className="mt-4 leading-relaxed text-slate-600">
             Pronto podrás volver a consultar nuestros productos. Gracias por tu paciencia.
@@ -142,25 +142,25 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     <div className={`${outfit.variable} ${jakarta.variable} ${lobster.variable} min-h-screen bg-[#faf9f6] font-[family-name:var(--font-catalog-body)] text-[#1e1a1c]`}>
       <RefreshCatalogStock />
       <CommercialCart rate={rate?.rate ?? null} checkoutMode={checkoutMode} checkoutSiteKey={checkoutSiteKey}>
-      <a href="#productos" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3 focus:text-[#92002a] focus:outline-2">Ir a los productos</a>
+      <a href="#productos" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3 focus:text-[#ff0126] focus:outline-2">Ir a los productos</a>
       <header className="sticky top-12 z-40 border-b border-[#e8e6e1] bg-[#faf9f6]">
         <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-3 px-4 sm:px-6 lg:flex-nowrap lg:gap-6 lg:px-8">
-          <Link href="/inicio" aria-label="Belleezaa, ir al inicio" className="catalog-brand-link inline-flex min-h-16 shrink-0 items-center gap-2 font-[family-name:var(--font-catalog-brand)] text-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b50638]">
+          <Link href="/inicio" aria-label="Belleezaa, ir al inicio" className="catalog-brand-link inline-flex min-h-16 shrink-0 items-center gap-2 font-[family-name:var(--font-catalog-brand)] text-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff0126]">
             <Image src="/faviconBelleezaa.png" alt="" width={32} height={32} priority className="size-8 rounded-full" />
             Belleezaa
           </Link>
           <nav aria-label="Navegación del catálogo" className="order-3 flex w-full items-center gap-2 pb-2 text-sm font-semibold lg:order-none lg:w-auto lg:flex-1 lg:justify-center lg:pb-0">
-            <a href="#productos" aria-current="page" className="catalog-nav-link catalog-nav-link-current inline-flex min-h-11 items-center gap-2 rounded-md px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">Catálogo</a>
-            <a href="#buscar" className="catalog-nav-link inline-flex min-h-11 items-center gap-2 rounded-md px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]"><Search size={16} aria-hidden="true" /> Buscar prendas</a>
+            <a href="#productos" aria-current="page" className="catalog-nav-link catalog-nav-link-current inline-flex min-h-11 items-center gap-2 rounded-md px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Catálogo</a>
+            <a href="#buscar" className="catalog-nav-link inline-flex min-h-11 items-center gap-2 rounded-md px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]"><Search size={16} aria-hidden="true" /> Buscar prendas</a>
           </nav>
           <CommercialCartLink />
         </div>
       </header>
       <main id="productos" className="mx-auto max-w-7xl scroll-mt-36 px-4 pb-12 sm:px-6 lg:scroll-mt-32 lg:px-8">
         <section className="border-b border-[#efe6e8] pb-6 pt-7 sm:pb-8 sm:pt-10">
-          <p className="font-[family-name:var(--font-catalog-heading)] text-xs font-bold uppercase tracking-[0.18em] text-[#b50638]">Belleza · Colección</p>
+          <p className="font-[family-name:var(--font-catalog-heading)] text-xs font-bold uppercase tracking-[0.18em] text-[#ff0126]">Belleza · Colección</p>
           <h1 className="mt-1 font-[family-name:var(--font-catalog-brand)] text-5xl font-normal sm:text-6xl lg:text-7xl">Catálogo</h1>
-          <div aria-hidden="true" className="mt-2 h-1 w-12 bg-[#b50638]" />
+          <div aria-hidden="true" className="mt-2 h-1 w-12 bg-[#ff0126]" />
           <p className="mt-4 max-w-xl text-sm leading-6 text-[#5b4041]">Descubre las prendas disponibles de nuestra tienda y elige tus favoritas.</p>
         </section>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs leading-5 text-[#5b4041]">
@@ -193,9 +193,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           </div>
         )}
         {valid && <nav aria-label="Páginas del catálogo" className="mt-10 flex items-center justify-between border-t border-[#efe6e8] pt-5 text-sm">
-          {page > 1 ? <Link className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-[#92002a] hover:bg-[#fbf1f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]" href={catalogPageHref(page - 1, search, audience, category)}>Anterior</Link> : <span />}
+          {page > 1 ? <Link className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-[#ff0126] hover:bg-[#fbf1f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]" href={catalogPageHref(page - 1, search, audience, category)}>Anterior</Link> : <span />}
           <span>Página {page}</span>
-          {data.length > catalogPageSize ? <Link className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-[#92002a] hover:bg-[#fbf1f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]" href={catalogPageHref(page + 1, search, audience, category)}>Siguiente</Link> : <span />}
+          {data.length > catalogPageSize ? <Link className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-[#ff0126] hover:bg-[#fbf1f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]" href={catalogPageHref(page + 1, search, audience, category)}>Siguiente</Link> : <span />}
         </nav>}
         </div>
         </div>

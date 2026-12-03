@@ -48,8 +48,8 @@ export function ProductGallery({ productId, name }: { productId: string; name: s
   return (
     <>
       <button type="button" onClick={open} aria-label={`Ver imágenes de ${name} en grande`}
-        className="absolute inset-0 flex items-end justify-end p-3 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#b50638]">
-        <span className="flex items-center gap-1 rounded-full bg-white/95 px-3 py-2 text-xs font-semibold text-[#92002a] shadow-sm">
+        className="absolute inset-0 flex items-end justify-end p-3 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#ff0126]">
+        <span className="flex items-center gap-1 rounded-full bg-white/95 px-3 py-2 text-xs font-semibold text-[#ff0126] shadow-sm">
           <Maximize2 aria-hidden="true" size={15} /> Ver imágenes
         </span>
       </button>
@@ -63,12 +63,12 @@ export function ProductGallery({ productId, name }: { productId: string; name: s
         <div className="flex items-center justify-between gap-4">
           <h2 className="break-words font-[family-name:var(--font-catalog-heading)] text-xl font-semibold">{name}</h2>
           <button type="button" autoFocus aria-label="Cerrar imágenes" onClick={() => dialog.current?.close()}
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[#f5ecee] hover:bg-[#e9e0e3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[#f5ecee] hover:bg-[#e9e0e3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">
             <X aria-hidden="true" size={20} />
           </button>
         </div>
         {loading && <p role="status" className="py-12 text-center text-sm text-[#5b4041]">Cargando imágenes…</p>}
-        {error && <p role="alert" className="py-12 text-center text-sm text-[#92002a]">{error}</p>}
+        {error && <p role="alert" className="py-12 text-center text-sm text-[#ff0126]">{error}</p>}
         {images.length > 0 && (
           <div className="mt-4">
             <Image src={images[index]} alt={`${name}, imagen ${index + 1} de ${images.length}`} width={1000} height={1000}
@@ -76,11 +76,11 @@ export function ProductGallery({ productId, name }: { productId: string; name: s
             <div className="mt-3 flex items-center justify-center gap-4">
               <button type="button" aria-label="Imagen anterior" disabled={images.length < 2}
                 onClick={() => setIndex((index + images.length - 1) % images.length)}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[#d9c6c8] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]"><ChevronLeft aria-hidden="true" /></button>
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[#d9c6c8] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]"><ChevronLeft aria-hidden="true" /></button>
               <p role="status" className="text-sm text-[#5b4041]">{index + 1} / {images.length}</p>
               <button type="button" aria-label="Imagen siguiente" disabled={images.length < 2}
                 onClick={() => setIndex((index + 1) % images.length)}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[#d9c6c8] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]"><ChevronRight aria-hidden="true" /></button>
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[#d9c6c8] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]"><ChevronRight aria-hidden="true" /></button>
             </div>
           </div>
         )}

@@ -28,11 +28,11 @@ export function MobileNav({ contactUrl }: { contactUrl: string }) {
     };
   }, [open]);
 
-  const linkClass = "flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-[#1e1a1c] hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]";
+  const linkClass = "flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-[#1e1a1c] hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]";
 
   return (
     <div ref={container} className="relative md:hidden">
-      <button ref={button} type="button" aria-label={open ? "Cerrar menú" : "Abrir menú"} title={open ? "Cerrar menú" : "Abrir menú"} aria-expanded={open} aria-controls="inicio-mobile-menu" onClick={() => setOpen(!open)} className="catalog-nav-link inline-flex size-11 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">
+      <button ref={button} type="button" aria-label={open ? "Cerrar menú" : "Abrir menú"} title={open ? "Cerrar menú" : "Abrir menú"} aria-expanded={open} aria-controls="inicio-mobile-menu" onClick={() => setOpen(!open)} className="catalog-nav-link inline-flex size-11 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">
         {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
       </button>
       {open && <div id="inicio-mobile-menu" className="absolute right-0 top-full z-50 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-md border border-[#e8e6e1] bg-white p-2 shadow-lg">

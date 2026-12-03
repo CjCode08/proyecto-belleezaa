@@ -10,7 +10,7 @@ import { CommercialCheckout } from "./commercial-checkout";
 import "./cart.css";
 
 const money = new Intl.NumberFormat("es-VE", { style: "currency", currency: "USD" });
-const button = "min-h-11 rounded-md border border-[#d6d3cd] px-3 text-sm font-semibold hover:border-[#b50638] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]";
+const button = "min-h-11 rounded-md border border-[#d6d3cd] px-3 text-sm font-semibold hover:border-[#ff0126] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]";
 const defaultStorageKey = "belleza-commercial-cart-v1";
 const emptySnapshot = () => "[]";
 function snapshot(storageKey: string) { try { return localStorage.getItem(storageKey) ?? "[]"; } catch { return "unavailable"; } }
@@ -75,8 +75,8 @@ export function CommercialCart({ children, rate, storageKey = defaultStorageKey,
       <p className="mt-3 text-sm text-[#5b5550]">Precios y disponibilidad sujetos a confirmación.</p>
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{cartAnnouncement}</p>
       {(readError || writeError) && <p role="alert" className="mt-3 text-sm text-red-700">{readError || writeError}</p>}
-      {readError && raw !== "unavailable" && <button type="button" className="mt-2 min-h-11 text-sm font-semibold text-[#92002a]" onClick={() => update([])}>Vaciar carrito guardado</button>}
-      <fieldset className="mt-5"><legend className="text-sm font-semibold">Forma de pago</legend><div className="mt-2 flex gap-2">{(["divisas", "bolivares"] as const).map((value) => <button key={value} type="button" aria-pressed={category === value} onClick={() => setPayment(value === "bolivares" ? "bolivares" : "binance")} className={`${button} ${category === value ? "border-[#b50638] bg-[#b50638] text-white" : "bg-white"}`}>{value === "divisas" ? "Divisas" : "Bolívares"}</button>)}</div></fieldset>
+      {readError && raw !== "unavailable" && <button type="button" className="mt-2 min-h-11 text-sm font-semibold text-[#ff0126]" onClick={() => update([])}>Vaciar carrito guardado</button>}
+      <fieldset className="mt-5"><legend className="text-sm font-semibold">Forma de pago</legend><div className="mt-2 flex gap-2">{(["divisas", "bolivares"] as const).map((value) => <button key={value} type="button" aria-pressed={category === value} onClick={() => setPayment(value === "bolivares" ? "bolivares" : "binance")} className={`${button} ${category === value ? "border-[#ff0126] bg-[#ff0126] text-white" : "bg-white"}`}>{value === "divisas" ? "Divisas" : "Bolívares"}</button>)}</div></fieldset>
       {items.length === 0 ? <p className="mt-6 text-sm">Aún no has agregado productos.</p> : <ul className="mt-5 divide-y divide-[#e8e6e1]">{items.map((item, index) => {
         const selected = item.kind === "variant" ? item.product.variants.find((row) => row.id === item.selectionId) : item.product.bundles.find((row) => row.id === item.selectionId);
         const price = item.product.prices.find((row) => row.payment_category === category);
@@ -91,7 +91,7 @@ export function CommercialCart({ children, rate, storageKey = defaultStorageKey,
           <p className="mt-1 text-[#5b5550]">{selected && "size" in selected ? `${selected.size} · ${selected.color}` : selected && "description" in selected ? `Bulto: ${selected.description}` : "Presentación no disponible"}</p>
           <p className="mt-2 flex items-start justify-between gap-3"><span>{item.kind === "bundle" ? "Precio del bulto" : "Precio unitario"}</span>{amount(itemPrice, category, rate)}</p>
           {firstProductVariant && promotionUnits > 0 && price?.promotion_price_usd !== null && price?.promotion_price_usd !== undefined && <div className="mt-2 rounded-md bg-[#fbf1f4] p-2 text-sm">
-            <p className="font-semibold text-[#92002a]">Precio promocional aplicado ({category === "bolivares" ? "Bolívares" : "Divisas"}) para {promotionUnits} unidades</p>
+            <p className="font-semibold text-[#ff0126]">Precio promocional aplicado ({category === "bolivares" ? "Bolívares" : "Divisas"}) para {promotionUnits} unidades</p>
             <p className="mt-1 flex items-start justify-between gap-3"><span>Precio promocional</span>{amount(price.promotion_price_usd, category, rate)}</p>
             {price.promotion_description && <p className="catalog-product-muted mt-1 text-xs">{price.promotion_description}</p>}
           </div>}
@@ -105,7 +105,7 @@ export function CommercialCart({ children, rate, storageKey = defaultStorageKey,
             }}>−</button>
             <span>{item.quantity}</span>
             <button type="button" className={button} aria-label={`Aumentar cantidad de ${item.product.name}`} aria-describedby={limitId} disabled={limitReached} onClick={() => add({ ...item, quantity: 1 })}>+</button>
-            <button type="button" className="min-h-11 font-semibold text-[#92002a] hover:underline" onClick={() => {
+            <button type="button" className="min-h-11 font-semibold text-[#ff0126] hover:underline" onClick={() => {
               const updated = update(items.filter((row) => row.kind !== item.kind || row.selectionId !== item.selectionId));
               if (updated) setCartAnnouncement(`${item.product.name} quitado del carrito.`);
             }}>Quitar</button>
@@ -124,7 +124,7 @@ export function CommercialCartLink() {
   const cart = useContext(CartContext);
   if (!cart) throw new Error("El carrito no está disponible.");
   const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
-  return <button type="button" onClick={cart.open} aria-haspopup="dialog" aria-controls="commercial-cart" className="catalog-cart-trigger inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]"><ShoppingBag size={19} aria-hidden="true" /> <span className="hidden sm:inline">Ver tu carrito</span><span className="sm:hidden">Carrito</span> <span className="catalog-cart-count inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 text-xs">{count}</span></button>;
+  return <button type="button" onClick={cart.open} aria-haspopup="dialog" aria-controls="commercial-cart" className="catalog-cart-trigger inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]"><ShoppingBag size={19} aria-hidden="true" /> <span className="hidden sm:inline">Ver tu carrito</span><span className="sm:hidden">Carrito</span> <span className="catalog-cart-count inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 text-xs">{count}</span></button>;
 }
 
 export function ProductDetails({ product, imageUrl, rate }: { product: CommercialProduct; imageUrl?: string; rate: string | null }) {
@@ -173,7 +173,7 @@ export function ProductDetails({ product, imageUrl, rate }: { product: Commercia
   }
   return <>
     <div className="catalog-product-card group overflow-hidden rounded-lg border">
-      <button type="button" onClick={open} aria-haspopup="dialog" aria-label={`Ver imágenes y detalles de ${product.name}`} className="catalog-product-image block aspect-square w-full overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638] active:opacity-90">
+      <button type="button" onClick={open} aria-haspopup="dialog" aria-label={`Ver imágenes y detalles de ${product.name}`} className="catalog-product-image block aspect-square w-full overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126] active:opacity-90">
         {imageUrl ? <Image src={imageUrl} alt={product.name} width={800} height={1067} unoptimized className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" /> : <span className="catalog-product-muted flex h-full items-center justify-center p-4 text-center text-sm">Imagen de catálogo pendiente</span>}
       </button>
       <div className="p-3 sm:p-4">
@@ -185,7 +185,7 @@ export function ProductDetails({ product, imageUrl, rate }: { product: Commercia
           <div className="mt-1"><p>Precio promocional: <span className="font-semibold">{amount(cardPrice?.promotion_price_usd ?? null, "divisas", rate)}</span></p>{cardPrice?.promotion_price_usd !== null && cardPrice?.promotion_price_usd !== undefined && <div className="catalog-product-muted mt-1 text-xs"><p>Precio promocional aplica si llevas {cardPrice.promotion_quantity} unidades</p>{cardPrice.promotion_description && <p className="mt-1">{cardPrice.promotion_description}</p>}</div>}</div>
           {cardPrice?.bundle_price_usd !== null && cardPrice?.bundle_price_usd !== undefined && <p className="catalog-product-muted mt-1 text-xs">Bulto cerrado: {amount(cardPrice.bundle_price_usd, "divisas", rate)}</p>}
         </div>
-        <button type="button" onClick={open} aria-haspopup="dialog" aria-label={`Ver información y precios de ${product.name}`} className="catalog-product-accent mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">Ver información <ArrowUpRight size={16} aria-hidden="true" /></button>
+        <button type="button" onClick={open} aria-haspopup="dialog" aria-label={`Ver información y precios de ${product.name}`} className="catalog-product-accent mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Ver información <ArrowUpRight size={16} aria-hidden="true" /></button>
       </div>
     </div>
     <dialog ref={dialog} onClose={() => request.current?.abort()} aria-labelledby={`product-${product.id}`} className="catalog-gallery-dialog fixed inset-0 m-auto max-h-[92dvh] w-[min(96vw,1000px)] max-w-none overflow-y-auto overscroll-contain rounded-lg bg-[#faf9f6] p-4 text-[#1e1a1c] shadow-2xl sm:p-6">
@@ -219,7 +219,7 @@ export function ProductDetails({ product, imageUrl, rate }: { product: Commercia
               className="mt-2 min-h-11 w-full rounded-md border border-[#d6d3cd] bg-white px-3 text-sm font-normal" />
             <span id={`commercial-quantity-limit-${product.id}`} className="catalog-product-muted mt-1 block text-xs">Disponibles para agregar: {availableToAdd}. Máximo permitido según el stock y lo que ya tienes en el carrito.</span>
           </label>
-          <button type="button" disabled={!selection || !canAddSelection} onClick={add} className="mt-3 min-h-11 w-full rounded-md bg-[#b50638] px-4 font-semibold text-white hover:bg-[#92002a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638] disabled:opacity-50">Añadir al carrito</button><p role="status" aria-live="polite" aria-atomic="true" className="mt-2 min-h-5 text-sm">{feedbackVersion === null || feedbackVersion === cart.checkoutVersion ? feedback : ""}</p>
+          <button type="button" disabled={!selection || !canAddSelection} onClick={add} className="mt-3 min-h-11 w-full rounded-md bg-[#ff0126] px-4 font-semibold text-white hover:bg-[#ff0126] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126] disabled:opacity-50">Añadir al carrito</button><p role="status" aria-live="polite" aria-atomic="true" className="mt-2 min-h-5 text-sm">{feedbackVersion === null || feedbackVersion === cart.checkoutVersion ? feedback : ""}</p>
         </div>
       </div>
     </dialog>

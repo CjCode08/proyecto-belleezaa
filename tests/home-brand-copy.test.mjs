@@ -20,3 +20,9 @@ test("la portada usa el rojo solicitado y mantiene el nombre sin logo", () => {
   assert.match(catalog, /src="\/faviconBelleezaa\.png"/);
   assert.match(catalog, /Somos tu mayorista de confianza/);
 });
+
+test("portada y catálogo comparten el rojo principal", () => {
+  const commerce = `${home}\n${catalog}`;
+  assert.doesNotMatch(commerce, /#b50638|#92002a|#720429|#a90c38/);
+  assert.match(commerce, /ff0126/);
+});

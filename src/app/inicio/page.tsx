@@ -1,4 +1,4 @@
-import Image from "next/image";
+﻿import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, Camera, MapPin, MessageCircle, Music2 } from "lucide-react";
@@ -59,10 +59,10 @@ export default async function StoreHomePage() {
             Belleezaa
           </Link>
           <div className="hidden flex-wrap items-center justify-end gap-2 text-sm font-semibold md:flex">
-            <Link href="/catalogo" className="catalog-nav-link catalog-nav-link-current inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">Catálogo</Link>
-            <a href="#categorias" className="catalog-nav-link inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">Categorías</a>
-            <a href="#nosotros" className="catalog-nav-link inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">Nosotros</a>
-            <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="catalog-nav-link inline-flex min-h-11 items-center gap-2 rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]"><MessageCircle size={17} aria-hidden="true" /> Contacto</a>
+            <Link href="/catalogo" className="catalog-nav-link catalog-nav-link-current inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Catálogo</Link>
+              <a href="#categorias" className="catalog-nav-link inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Categorías</a>
+              <a href="#nosotros" className="catalog-nav-link inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Nosotros</a>
+              <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="catalog-nav-link inline-flex min-h-11 items-center gap-2 rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]"><MessageCircle size={17} aria-hidden="true" /> Contacto</a>
           </div>
           <div className="flex items-center gap-2 md:hidden">
             <ThemeToggle />
@@ -78,24 +78,24 @@ export default async function StoreHomePage() {
             <div aria-hidden="true" className="mt-4 h-1 w-16 bg-[#ffd9dd]" />
             <p className="mt-4 max-w-md text-base leading-7 text-white sm:text-lg">Prendas para vestir a toda tu familia</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/catalogo" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-white px-5 text-sm font-semibold text-[#720429] transition-colors hover:bg-[#ffd9dd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Explorar catálogo <ArrowRight size={17} aria-hidden="true" /></Link>
-              <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-white px-5 text-sm font-semibold text-white transition-colors hover:bg-[#720429] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><MessageCircle size={17} aria-hidden="true" /> Hablar por WhatsApp</a>
+              <Link href="/catalogo" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-white px-5 text-sm font-semibold text-[#ff0126] transition-colors hover:bg-[#ffd9dd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Explorar catálogo <ArrowRight size={17} aria-hidden="true" /></Link>
+              <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-white px-5 text-sm font-semibold text-white transition-colors hover:bg-[#ff0126] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><MessageCircle size={17} aria-hidden="true" /> Hablar por WhatsApp</a>
             </div>
           </div>
         </section>
 
         <section id="categorias" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#e8e6e1] pb-5">
-            <div><p className="text-xs font-semibold uppercase text-[#b50638]">Explora la tienda</p><h2 className="mt-2 font-[family-name:var(--font-inicio-heading)] text-3xl font-semibold">Categorías</h2></div>
-            <Link href="/catalogo" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#92002a] hover:underline">Ver todo el catálogo <ArrowRight size={16} aria-hidden="true" /></Link>
+            <div><p className="text-xs font-semibold uppercase text-[#ff0126]">Explora la tienda</p><h2 className="mt-2 font-[family-name:var(--font-inicio-heading)] text-3xl font-semibold">Categorías</h2></div>
+            <Link href="/catalogo" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#ff0126] hover:underline">Ver todo el catálogo <ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
           {categories.length > 0 ? <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {categories.map((category) => {
               const product = products.find((item) => item.category === category && productImage(item.id));
               const image = product ? productImage(product.id) : undefined;
-              return <Link key={category} href={catalogPageHref(1, "", "", category)} className="catalog-product-card group overflow-hidden rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">
+              return <Link key={category} href={catalogPageHref(1, "", "", category)} className="catalog-product-card group overflow-hidden rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">
                 <div className="catalog-product-image relative aspect-[4/3] overflow-hidden">{image && <Image src={image} alt={product?.name ?? ""} fill unoptimized sizes="(max-width: 640px) 50vw, 25vw" className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none" />}</div>
-                <div className="flex min-h-16 items-center justify-between gap-2 px-4 py-3"><span className="break-words font-semibold">{category}</span><ArrowRight size={18} aria-hidden="true" className="shrink-0 text-[#b50638]" /></div>
+                <div className="flex min-h-16 items-center justify-between gap-2 px-4 py-3"><span className="break-words font-semibold">{category}</span><ArrowRight size={18} aria-hidden="true" className="shrink-0 text-[#ff0126]" /></div>
               </Link>;
             })}
           </div> : <p className="catalog-product-muted mt-6 text-sm">Consulta las prendas disponibles en el catálogo.</p>}
@@ -103,20 +103,20 @@ export default async function StoreHomePage() {
 
         <section id="nosotros" className="scroll-mt-20 border-y border-[#e8e6e1] bg-white">
           <div className="mx-auto grid max-w-7xl gap-5 px-4 py-12 sm:px-6 md:grid-cols-[1fr_2fr] lg:px-8 lg:py-16">
-            <div><p className="text-xs font-semibold uppercase text-[#b50638]">Conócenos</p><h2 className="mt-2 font-[family-name:var(--font-inicio-heading)] text-3xl font-semibold">Quiénes somos</h2></div>
-            <div className="max-w-2xl"><p className="text-base leading-7 text-[#5b4041]">Belleezaa, Somos Boutique Chicas Intimas tu mayorista de confianza y donde puedes conseguir las prendas para vestir a toda tu familia. Te acompañamos a elegir entre las opciones disponibles en nuestro catálogo.</p><a href={locationUrl} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#92002a] hover:underline"><MapPin size={18} aria-hidden="true" /> Visítanos en Boutique Chicas Íntimas <ArrowRight size={16} aria-hidden="true" /></a></div>
+            <div><p className="text-xs font-semibold uppercase text-[#ff0126]">Conócenos</p><h2 className="mt-2 font-[family-name:var(--font-inicio-heading)] text-3xl font-semibold">Quiénes somos</h2></div>
+            <div className="max-w-2xl"><p className="text-base leading-7 text-[#5b4041]">Belleezaa, Somos Boutique Chicas Intimas tu mayorista de confianza y donde puedes conseguir las prendas para vestir a toda tu familia. Te acompañamos a elegir entre las opciones disponibles en nuestro catálogo.</p><a href={locationUrl} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#ff0126] hover:underline"><MapPin size={18} aria-hidden="true" /> Visítanos en Boutique Chicas Íntimas <ArrowRight size={16} aria-hidden="true" /></a></div>
           </div>
         </section>
 
         <section id="compras" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          <p className="text-xs font-semibold uppercase text-[#b50638]">Tu pedido</p>
+          <p className="text-xs font-semibold uppercase text-[#ff0126]">Tu pedido</p>
           <h2 className="mt-2 font-[family-name:var(--font-inicio-heading)] text-3xl font-semibold">Condiciones de compra</h2>
           <div className="mt-6 grid gap-6 border-t border-[#e8e6e1] pt-6 sm:grid-cols-3">
             <div><h3 className="font-semibold">Disponibilidad y precios</h3><p className="mt-2 text-sm leading-6 text-[#5b4041]">El vendedor confirma la disponibilidad y los precios por WhatsApp.</p></div>
             <div><h3 className="font-semibold">Entrega</h3><p className="mt-2 text-sm leading-6 text-[#5b4041]">Retiro en tienda, delivery en Carabobo o envío nacional. El costo de entrega se acuerda con el vendedor.</p></div>
             <div><h3 className="font-semibold">Formas de pago</h3><p className="mt-2 text-sm leading-6 text-[#5b4041]">Bolívares o Binance. Efectivo disponible para retiro en tienda.</p></div>
           </div>
-          <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#92002a] hover:underline"><MessageCircle size={18} aria-hidden="true" /> Consultar condiciones por WhatsApp</a>
+          <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#ff0126] hover:underline"><MessageCircle size={18} aria-hidden="true" /> Consultar condiciones por WhatsApp</a>
         </section>
       </main>
 

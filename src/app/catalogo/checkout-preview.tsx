@@ -196,10 +196,10 @@ export function CheckoutPreview({ items, rateAvailable, siteKey, cartOpen, clear
       {session?.kind === "saved" && siteKey ? <div className="mt-4 rounded-lg bg-[#fbf1f4] p-4 text-sm">
         <p role="status">Solicitud de prueba guardada: {session.orderId}. Para completar el envío, pulsa enviar en WhatsApp.</p>
         {session.cartError && <p role="alert" className="mt-2 text-red-700">No se pudo vaciar el carrito. Revisa sus productos antes de iniciar otra solicitud.</p>}
-        <button type="button" onClick={() => reopenWhatsApp(session)} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-[#b50638] px-4 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638]">Abrir WhatsApp</button>
-        <button type="button" onClick={() => { try { saveSession(null); } catch { setError("No se pudo iniciar una nueva prueba."); } }} className="ml-3 min-h-11 font-semibold text-[#92002a] underline">Iniciar otra prueba</button>
+        <button type="button" onClick={() => reopenWhatsApp(session)} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-[#ff0126] px-4 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Abrir WhatsApp</button>
+        <button type="button" onClick={() => { try { saveSession(null); } catch { setError("No se pudo iniciar una nueva prueba."); } }} className="ml-3 min-h-11 font-semibold text-[#ff0126] underline">Iniciar otra prueba</button>
       </div> : <form onSubmit={submit}>
-      {session?.kind === "pending" && siteKey && <p role="status" className="mt-3 text-sm text-[#92002a]">Hay una solicitud pendiente de confirmar. El reintento usará los mismos datos, aunque cambies el carrito.</p>}
+      {session?.kind === "pending" && siteKey && <p role="status" className="mt-3 text-sm text-[#ff0126]">Hay una solicitud pendiente de confirmar. El reintento usará los mismos datos, aunque cambies el carrito.</p>}
       <fieldset disabled={busy || !!session || !!sessionError}>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
@@ -258,7 +258,7 @@ export function CheckoutPreview({ items, rateAvailable, siteKey, cartOpen, clear
               <textarea name="deliveryDetails" maxLength={500} rows={3} required aria-describedby="delivery-promotion" className={fieldClass}
                 placeholder={fulfillment === "delivery" ? "Dirección y referencias" : "Ciudad, estado y datos necesarios para el envío"} />
             </label>
-            <p id="delivery-promotion" className="mt-2 text-sm leading-6 text-[#92002a]">En pedidos mayores a $10, el delivery es gratis en San Diego, Naguanagua y Valencia, estado Carabobo.</p>
+            <p id="delivery-promotion" className="mt-2 text-sm leading-6 text-[#ff0126]">En pedidos mayores a $10, el delivery es gratis en San Diego, Naguanagua y Valencia, estado Carabobo.</p>
           </div>
         </>)}
       </div>
@@ -268,7 +268,7 @@ export function CheckoutPreview({ items, rateAvailable, siteKey, cartOpen, clear
       </p>
       {siteKey && <p className="mt-2 text-sm text-[#5b4041]">Al abrir WhatsApp se retirarán los productos de esta solicitud del carrito. Debes enviar el mensaje desde WhatsApp.</p>}
       {siteKey && cartOpen && <CheckoutTurnstile siteKey={siteKey} onToken={setToken} resetCount={resetCount} />}
-      <button type="submit" disabled={!siteKey || busy || !!sessionError} className="mt-4 min-h-11 rounded-lg bg-[#b50638] px-5 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b50638] disabled:cursor-not-allowed disabled:opacity-50">
+      <button type="submit" disabled={!siteKey || busy || !!sessionError} className="mt-4 min-h-11 rounded-lg bg-[#ff0126] px-5 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126] disabled:cursor-not-allowed disabled:opacity-50">
         {busy ? "Preparando WhatsApp…" : siteKey ? session?.kind === "pending" ? "Reintentar y abrir WhatsApp" : "Continuar a WhatsApp (prueba)" : "Envío de pedidos próximamente"}
       </button>
       </form>}
