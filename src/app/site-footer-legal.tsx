@@ -7,14 +7,14 @@ export function SiteFooterLegal() {
         © {year} BOUTIQUE CHICAS INTIMAS, C.A. · RIF J501231052 · Todos los derechos reservados.
       </p>
       <p>
-        Proyecto desarrollado por{" "}
+        Powered by{" "}
         <a
           href="https://www.instagram.com/promarkve/"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center font-semibold text-[#ffb2b7] underline underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="inline-flex min-h-11 items-center font-bold text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
-          @promarkve <span className="sr-only">(se abre en otra pestaña)</span>
+          Promark <span className="sr-only">(se abre en otra pestaña)</span>
         </a>
       </p>
     </div>

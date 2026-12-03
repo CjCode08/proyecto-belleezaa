@@ -22,7 +22,8 @@ test("la portada usa el rojo solicitado y mantiene el nombre sin logo", () => {
   assert.match(home, /bg-\[#ff0126\]/);
   assert.match(home, /border-\[#ff0126\]/);
   assert.doesNotMatch(home, /<Image src="\/faviconBelleezaa\.png"/);
-  assert.match(catalog, /src="\/faviconBelleezaa\.png"/);
+  assert.doesNotMatch(catalog, /<Image src="\/faviconBelleezaa\.png"/);
+  assert.match(catalog, /catalog-brand-link.*text-3xl/);
   assert.match(catalog, /Somos tu mayorista de confianza/);
 });
 
@@ -45,7 +46,9 @@ test("portada y catálogo comparten el crédito legal y de desarrollo", () => {
   assert.match(catalog, /<SiteFooterLegal \/>/);
   assert.match(footerLegal, /BOUTIQUE CHICAS INTIMAS, C\.A\./);
   assert.match(footerLegal, /RIF J501231052/);
-  assert.match(footerLegal, /Proyecto desarrollado por/);
+  assert.match(footerLegal, /Powered by/);
   assert.match(footerLegal, /https:\/\/www\.instagram\.com\/promarkve\//);
-  assert.match(footerLegal, /@promarkve/);
+  assert.match(footerLegal, /font-bold/);
+  assert.match(footerLegal, /no-underline/);
+  assert.match(footerLegal, />\s*Promark\s*</);
 });
