@@ -1,5 +1,33 @@
 @import "tailwindcss";
 
+@media print {
+  body:has(.seller-order-preview[open]) > * {
+    visibility: hidden;
+  }
+
+  body:has(.seller-order-preview[open]) .seller-order-preview,
+  body:has(.seller-order-preview[open]) .seller-order-preview * {
+    visibility: visible;
+  }
+
+  .seller-order-preview[open] {
+    position: absolute;
+    inset: 0;
+    max-width: none;
+    max-height: none;
+    width: 100%;
+    margin: 0;
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .seller-order-actions,
+  .seller-order-toast {
+    display: none !important;
+  }
+}
+
 .seller-surface {
   --seller-canvas: #fff4f5;
   --seller-paper: #ffffff;

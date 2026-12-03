@@ -29,6 +29,14 @@ test("el resumen online conserva el costo de entrega sin sumarlo al stock POS", 
   assert.doesNotMatch(shippingCost, /update public\.seller_order_items.*shipping_cost/s);
 });
 
+test("el resumen online confirma la copia y permite imprimir o guardar PDF", () => {
+  const preview = readFileSync(new URL("../src/app/vendedores/order-preview.tsx", import.meta.url), "utf8");
+  assert.match(preview, /role="status"/);
+  assert.match(preview, /Resumen copiado/);
+  assert.match(preview, /window\.print\(\)/);
+  assert.match(preview, /active:scale-95/);
+});
+
 test("las reservas nuevas y renovadas duran 45 minutos", () => {
   assert.match(reservation45, /before insert or update of expires_at on public\.seller_orders/);
   assert.match(reservation45, /clock_timestamp\(\) \+ interval '45 minutes'/);

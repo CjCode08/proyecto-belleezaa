@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import type { SellerOrderSummary } from "@/lib/sellers/order-summary";
 
@@ -17,12 +17,18 @@ function paymentLabel(value: SellerOrderSummary["paymentMethod"]) {
 
 export function OrderPreview({ order, onClose }: { order: SellerOrderSummary | null; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [copied, setCopied] = useState(false);
   const grandTotal = order ? order.totalUsd + order.shippingCostUsd : 0;
 
   useEffect(() => {
     if (order && !dialog.current?.open) dialog.current?.showModal();
     if (!order && dialog.current?.open) dialog.current.close();
   }, [order]);
+
+  useEffect(() => () => {
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+  }, []);
 
   if (!order) return null;
   const receipt = order;
@@ -44,13 +50,21 @@ export function OrderPreview({ order, onClose }: { order: SellerOrderSummary | n
     ];
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
+      setCopied(true);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 2200);
     } catch {
-      window.prompt("Copia este resumen:", lines.join("\n"));
+      const copiedFallback = window.prompt("Copia este resumen:", lines.join("\n"));
+      if (copiedFallback !== null) {
+        setCopied(true);
+        if (copyTimer.current) clearTimeout(copyTimer.current);
+        copyTimer.current = setTimeout(() => setCopied(false), 2200);
+      }
     }
   }
 
   return (
-    <dialog ref={dialog} aria-labelledby="seller-order-preview-title" onClose={onClose} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border border-rose-100 bg-white p-0 text-slate-800 shadow-xl backdrop:bg-slate-900/50">
+    <dialog ref={dialog} aria-labelledby="seller-order-preview-title" onClose={onClose} className="seller-order-preview fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border border-rose-100 bg-white p-0 text-slate-800 shadow-xl backdrop:bg-slate-900/50">
       <article className="p-5 text-sm sm:p-7">
         <header className="text-center">
           <Image src="/faviconBelleezaa.png" alt="" width={36} height={36} className="mx-auto" />
@@ -91,10 +105,12 @@ export function OrderPreview({ order, onClose }: { order: SellerOrderSummary | n
           <p className="border-t border-rose-100 pt-2 text-lg font-semibold">Total general: {usd.format(grandTotal)}</p>
           {order.paymentMethod === "bolivares" && order.exchangeRate && <p className="font-semibold">Total en bolivares: {ves.format(grandTotal * order.exchangeRate)}</p>}
         </div>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button type="button" className="min-h-11 flex-1 rounded-xl bg-rose-600 px-4 font-semibold text-white hover:bg-rose-700" onClick={copySummary}>Copiar resumen</button>
-          <button type="button" className="min-h-11 flex-1 rounded-xl border border-rose-200 px-4 font-semibold text-rose-700 hover:bg-rose-50" onClick={() => dialog.current?.close()}>Cerrar</button>
+        <div className="seller-order-actions mt-5 flex flex-wrap gap-2">
+          <button type="button" className="min-h-11 flex-1 rounded-xl bg-rose-600 px-4 font-semibold text-white transition-transform hover:bg-rose-700 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600" onClick={copySummary}>{copied ? "Resumen copiado" : "Copiar resumen"}</button>
+          <button type="button" className="min-h-11 flex-1 rounded-xl border border-rose-200 px-4 font-semibold text-rose-700 transition-transform hover:bg-rose-50 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600" onClick={() => window.print()}>Imprimir / PDF</button>
+          <button type="button" className="min-h-11 basis-full rounded-xl border border-rose-200 px-4 font-semibold text-rose-700 transition-transform hover:bg-rose-50 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600" onClick={() => dialog.current?.close()}>Cerrar</button>
         </div>
+        <p role="status" aria-live="polite" className={`seller-order-toast mt-3 rounded-xl bg-emerald-100 px-3 py-2 text-center font-medium text-emerald-800 transition-opacity ${copied ? "opacity-100" : "pointer-events-none opacity-0"}`}>Resumen copiado</p>
       </article>
     </dialog>
   );
