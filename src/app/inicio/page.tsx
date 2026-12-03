@@ -1,7 +1,7 @@
 ﻿import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, Camera, MapPin, MessageCircle, Music2 } from "lucide-react";
+import { ArrowRight, Camera, CreditCard, MapPin, MessageCircle, Music2, ShoppingBag, Truck } from "lucide-react";
 import { Lobster, Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import { connection } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -59,7 +59,8 @@ export default async function StoreHomePage() {
             Belleezaa
           </Link>
           <div className="hidden flex-wrap items-center justify-end gap-2 text-sm font-semibold md:flex">
-            <Link href="/catalogo" className="catalog-nav-link catalog-nav-link-current inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Catálogo</Link>
+            <Link href="/inicio" className="catalog-nav-link catalog-nav-link-current inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]" aria-current="page">Inicio</Link>
+            <Link href="/catalogo" className="catalog-nav-link inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Catálogo</Link>
               <a href="#categorias" className="catalog-nav-link inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Categorías</a>
               <a href="#nosotros" className="catalog-nav-link inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Nosotros</a>
               <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="catalog-nav-link inline-flex min-h-11 items-center gap-2 rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]"><MessageCircle size={17} aria-hidden="true" /> Contacto</a>
@@ -73,14 +74,66 @@ export default async function StoreHomePage() {
       </header>
 
       <main id="contenido">
-        <section className="flex min-h-[400px] items-center border-b-8 border-[#ff0126] bg-[#ff0126] text-white sm:min-h-[440px]">
-          <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-            <h1 className="font-[family-name:var(--font-inicio-brand)] text-6xl leading-tight sm:text-7xl lg:text-8xl">Belleezaa</h1>
-            <div aria-hidden="true" className="mt-4 h-1 w-16 bg-[#ffd9dd]" />
-            <p className="mt-4 max-w-md text-base leading-7 text-white sm:text-lg">Prendas para vestir a toda tu familia</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/catalogo" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-white px-5 text-sm font-semibold text-[#ff0126] transition-colors hover:bg-[#ffd9dd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Explorar catálogo <ArrowRight size={17} aria-hidden="true" /></Link>
-              <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-white px-5 text-sm font-semibold text-white transition-colors hover:bg-[#ff0126] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><MessageCircle size={17} aria-hidden="true" /> Hablar por WhatsApp</a>
+        <section className="inicio-home-hero relative isolate overflow-hidden border-b-8 border-[#ff0126]">
+          <div className="inicio-hero-effects pointer-events-none absolute inset-0" aria-hidden="true">
+            <span className="inicio-wave inicio-wave-one" />
+            <span className="inicio-wave inicio-wave-two" />
+          </div>
+          <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+            <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(360px,.95fr)]">
+              <div className="inicio-hero-copy relative z-10 max-w-2xl">
+                <p className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-[#ff0126]">BOUTIQUE CHICAS ÍNTIMAS</p>
+                <h1 className="font-[family-name:var(--font-inicio-brand)] text-[clamp(3.25rem,8vw,6.25rem)] leading-[0.92] text-[#1e1a1c] text-balance">
+                  Prendas para ti y para <span className="inicio-hero-silver text-[#ff0126]">toda</span> tu familia
+                </h1>
+                <p className="mt-6 max-w-xl text-base leading-7 text-[#5b4041] sm:text-lg">
+                  Somos tu mayorista de confianza en el estado Carabobo. Compra al mayor o al detal con envíos a todo el país.
+                </p>
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <Link href="/catalogo" className="inicio-catalog-cta inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-[#ff0126] shadow-[0_12px_28px_rgba(103,0,15,.28)] ring-1 ring-white/70 transition-all hover:-translate-y-0.5 hover:bg-[#fff1f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none">
+                    Explorar catálogo <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                </div>
+                <div className="mt-7 flex items-center gap-3 text-sm text-[#5b4041]">
+                  <div className="inicio-hero-stars flex gap-0.5 text-[#ff0126]" aria-label="Atención personalizada">
+                    <span aria-hidden="true">★★★★★</span>
+                  </div>
+                  <span>Atención cercana para mayoristas y clientes</span>
+                </div>
+              </div>
+
+              <div className="relative hidden min-h-[390px] items-center justify-center lg:flex" aria-hidden="true">
+                <div className="inicio-hero-orbit absolute size-[330px] rounded-full" />
+                <div className="absolute left-4 top-16 rounded-2xl border border-[#ff0126]/20 bg-white/85 px-5 py-4 shadow-[0_18px_40px_rgba(217,0,32,.10)] backdrop-blur-md">
+                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#ff0126]">Belleezaa</span>
+                  <p className="mt-1 font-[family-name:var(--font-inicio-heading)] text-xl font-semibold text-[#1e1a1c]">Para toda la familia</p>
+                </div>
+                <div className="absolute bottom-12 right-0 rounded-2xl border border-[#ff0126]/20 bg-white/85 px-5 py-4 shadow-[0_18px_40px_rgba(217,0,32,.10)] backdrop-blur-md">
+                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#ff0126]">Compra fácil</span>
+                  <p className="mt-1 font-[family-name:var(--font-inicio-heading)] text-xl font-semibold text-[#1e1a1c]">Mayor y detal</p>
+                </div>
+                <div className="absolute bottom-16 left-14 size-3 rounded-full bg-[#ff0126] shadow-[0_0_18px_rgba(255,1,38,.45)]" />
+                <div className="absolute right-16 top-12 size-2 rounded-full bg-[#ff0126]/70" />
+              </div>
+            </div>
+
+            <div className="inicio-trust-strip mt-10 grid gap-px overflow-hidden rounded-2xl border border-[#ff0126]/20 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="inicio-trust-card flex items-start gap-3 px-5 py-5">
+                <ShoppingBag size={22} className="shrink-0 text-[#ff0126]" aria-hidden="true" />
+                <div><h2 className="text-sm font-semibold">Mayor y detal</h2><p className="mt-1 text-xs leading-5 text-[#5b4041]">Precios especiales para emprendedores.</p></div>
+              </div>
+              <div className="inicio-trust-card flex items-start gap-3 px-5 py-5">
+                <Truck size={22} className="shrink-0 text-[#ff0126]" aria-hidden="true" />
+                <div><h2 className="text-sm font-semibold">Delivery Carabobo</h2><p className="mt-1 text-xs leading-5 text-[#5b4041]">Entrega rápida en Valencia y zonas cercanas.</p></div>
+              </div>
+              <div className="inicio-trust-card flex items-start gap-3 px-5 py-5">
+                <Truck size={22} className="shrink-0 text-[#ff0126]" aria-hidden="true" />
+                <div><h2 className="text-sm font-semibold">Envíos nacionales</h2><p className="mt-1 text-xs leading-5 text-[#5b4041]">Despachos seguros a todo el país.</p></div>
+              </div>
+              <div className="inicio-trust-card flex items-start gap-3 px-5 py-5">
+                <CreditCard size={22} className="shrink-0 text-[#ff0126]" aria-hidden="true" />
+                <div><h2 className="text-sm font-semibold">Pagos flexibles</h2><p className="mt-1 text-xs leading-5 text-[#5b4041]">Bolívares, Binance y efectivo en retiro.</p></div>
+              </div>
             </div>
           </div>
         </section>

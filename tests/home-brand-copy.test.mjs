@@ -8,7 +8,10 @@ const [home, catalog] = await Promise.all([
 ]);
 
 test("la portada usa el nuevo texto comercial y la nueva presentación", () => {
-  assert.match(home, /Prendas para vestir a toda tu familia/);
+  assert.match(home, /BOUTIQUE CHICAS ÍNTIMAS/);
+  assert.match(home, /Prendas para ti y para/);
+  assert.match(home, />toda</);
+  assert.match(home, /Somos tu mayorista de confianza en el estado Carabobo\. Compra al mayor o al detal con envíos a todo el país\./);
   assert.match(home, /Belleezaa, Somos Boutique Chicas Intimas tu mayorista de confianza y donde puedes conseguir las prendas para vestir a toda tu familia\. Te acompañamos a elegir entre las opciones disponibles en nuestro catálogo\./);
   assert.match(home, /Somos tu mayorista de confianza/);
 });

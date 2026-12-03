@@ -36,6 +36,7 @@ export function MobileNav({ contactUrl }: { contactUrl: string }) {
         {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
       </button>
       {open && <div id="inicio-mobile-menu" className="absolute right-0 top-full z-50 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-md border border-[#e8e6e1] bg-white p-2 shadow-lg">
+        <Link href="/inicio" onClick={() => setOpen(false)} className={linkClass} aria-current="page">Inicio</Link>
         <Link href="/catalogo" onClick={() => setOpen(false)} className={linkClass}>Catálogo</Link>
         <a href="#categorias" onClick={() => setOpen(false)} className={linkClass}>Categorías</a>
         <a href="#nosotros" onClick={() => setOpen(false)} className={linkClass}>Nosotros</a>
