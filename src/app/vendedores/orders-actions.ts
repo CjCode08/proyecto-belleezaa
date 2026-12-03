@@ -11,6 +11,12 @@ type NewOrder = {
   customerName: string;
   customerId: string;
   attentionChannel: AttentionChannel;
+  customerPhone: string;
+  fulfillment: "pickup" | "delivery" | "envio_nacional";
+  state: string;
+  municipality: string;
+  address: string;
+  cashTender: string;
   items: { kind: "variant" | "bundle"; id: string; quantity: number }[];
 };
 
@@ -24,6 +30,22 @@ export async function createSellerOrder(input: NewOrder): Promise<CreateSellerOr
   if (staffDestination(profile, true) !== "/vendedores") return { error: "Inicia sesion como vendedor para crear un pedido." };
   const customerName = typeof input.customerName === "string" ? input.customerName.trim().replace(/\s+/g, " ") : "";
   const customerId = typeof input.customerId === "string" ? input.customerId.trim() : "";
+  const customerPhone = typeof input.customerPhone === "string" ? input.customerPhone.trim() : "";
+  const fulfillment = input.fulfillment;
+  const state = typeof input.state === "string" ? input.state.trim() : "";
+  const municipality = typeof input.municipality === "string" ? input.municipality.trim() : "";
+  const address = typeof input.address === "string" ? input.address.trim() : "";
+  const cashTender = typeof input.cashTender === "string" ? input.cashTender.trim() : "";
+  if (input.attentionChannel === "online" && (!customerPhone || customerPhone.length > 30 || /[\u0000-\u001f\u007f]/.test(customerPhone))) {
+    return { error: "Ingresa un telefono valido para la atencion online.", retryable: false };
+  }
+  if (!["pickup", "delivery", "envio_nacional"].includes(fulfillment)
+    || fulfillment !== "pickup" && (!state || !municipality || !address || address.length > 500)
+    || fulfillment === "delivery" && state !== "Carabobo"
+    || fulfillment === "envio_nacional" && input.method === "efectivo"
+    || fulfillment === "delivery" && input.method === "efectivo" && (!cashTender || cashTender.length > 200)) {
+    return { error: "Completa la entrega y el pago segun las reglas disponibles.", retryable: false };
+  }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.key)
     || !["bolivares", "binance", "efectivo"].includes(input.method)
     || customerName.length < 3 || customerName.length > 120 || customerName.split(" ").length < 2
@@ -44,6 +66,12 @@ export async function createSellerOrder(input: NewOrder): Promise<CreateSellerOr
     p_customer_id: customerId,
     p_attention_channel: input.attentionChannel,
     p_items: input.items,
+    p_customer_phone: customerPhone,
+    p_fulfillment: fulfillment,
+    p_state: fulfillment === "pickup" ? null : state,
+    p_municipality: fulfillment === "pickup" ? null : municipality,
+    p_address: fulfillment === "pickup" ? null : address,
+    p_cash_tender: fulfillment === "delivery" && input.method === "efectivo" ? cashTender : null,
   });
   if (error || !data?.[0]?.order_id) {
     const message = error?.message ?? "";

@@ -6,6 +6,19 @@ const sql = readFileSync(new URL("../supabase/migrations/20261123100000_sellers_
 const returningFix = readFileSync(new URL("../supabase/migrations/20261123110000_sellers_order_returning_fix.sql", import.meta.url), "utf8");
 const customerFields = readFileSync(new URL("../supabase/migrations/20261123120000_sellers_customer_fields.sql", import.meta.url), "utf8");
 const reservation45 = readFileSync(new URL("../supabase/migrations/20261126200000_order_reservation_45_minutes.sql", import.meta.url), "utf8");
+const onlineDetails = readFileSync(new URL("../supabase/migrations/20261203140000_sellers_online_order_details.sql", import.meta.url), "utf8");
+
+test("las órdenes online conservan entrega, dirección y datos de pago", () => {
+  assert.match(onlineDetails, /add column if not exists customer_phone text/);
+  assert.match(onlineDetails, /add column if not exists fulfillment text/);
+  assert.match(onlineDetails, /add column if not exists fulfillment_state text/);
+  assert.match(onlineDetails, /add column if not exists municipality text/);
+  assert.match(onlineDetails, /add column if not exists address text/);
+  assert.match(onlineDetails, /add column if not exists cash_tender text/);
+  assert.match(onlineDetails, /p_fulfillment = 'delivery' and v_state <> 'Carabobo'/);
+  assert.match(onlineDetails, /p_fulfillment = 'envio_nacional' and p_payment_method = 'efectivo'/);
+  assert.match(onlineDetails, /Clave reutilizada con datos distintos/);
+});
 
 test("las reservas nuevas y renovadas duran 45 minutos", () => {
   assert.match(reservation45, /before insert or update of expires_at on public\.seller_orders/);

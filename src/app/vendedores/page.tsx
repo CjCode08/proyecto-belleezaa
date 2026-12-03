@@ -65,16 +65,25 @@ export default async function SellersPage({ searchParams }: { searchParams: Prom
     const { data, error } = await supabase.rpc("sellers_list_orders", { p_status: status, p_offset: (page - 1) * pageSize });
     if (error?.code === "42501") redirect("/vendedores/login");
     hasNextPage = Boolean(data && data.length > pageSize);
-    if (!error) orders = (data ?? []).slice(0, pageSize).map((order) => ({
+    if (!error) orders = (data ?? []).slice(0, pageSize).map((order) => {
+      const row = order as typeof order & Record<string, unknown>;
+      return ({
       ...order,
-      customer_name: typeof order.customer_name === "string" ? order.customer_name : null,
-      customer_id: typeof order.customer_id === "string" ? order.customer_id : null,
-      attention_channel: typeof order.attention_channel === "string" ? order.attention_channel : null,
-      deleted_at: typeof order.deleted_at === "string" ? order.deleted_at : null,
-      deleted_by_name: typeof order.deleted_by_name === "string" ? order.deleted_by_name : null,
-      deleted_by_role: typeof order.deleted_by_role === "string" ? order.deleted_by_role : null,
+      customer_name: typeof row.customer_name === "string" ? row.customer_name : null,
+      customer_id: typeof row.customer_id === "string" ? row.customer_id : null,
+      customer_phone: typeof row.customer_phone === "string" ? row.customer_phone : null,
+      fulfillment: typeof row.fulfillment === "string" ? row.fulfillment : null,
+      fulfillment_state: typeof row.fulfillment_state === "string" ? row.fulfillment_state : null,
+      municipality: typeof row.municipality === "string" ? row.municipality : null,
+      address: typeof row.address === "string" ? row.address : null,
+      cash_tender: typeof row.cash_tender === "string" ? row.cash_tender : null,
+      attention_channel: typeof row.attention_channel === "string" ? row.attention_channel : null,
+      deleted_at: typeof row.deleted_at === "string" ? row.deleted_at : null,
+      deleted_by_name: typeof row.deleted_by_name === "string" ? row.deleted_by_name : null,
+      deleted_by_role: typeof row.deleted_by_role === "string" ? row.deleted_by_role : null,
       items: Array.isArray(order.items) ? order.items as unknown as SellerOrder["items"] : [],
-    }));
+      });
+    });
     catalogError = error;
   }
 
