@@ -59,11 +59,11 @@ export default async function StoreHomePage() {
             Belleezaa
           </Link>
           <div className="hidden flex-wrap items-center justify-end gap-2 text-sm font-semibold md:flex">
-            <Link href="/inicio" className="catalog-nav-link catalog-nav-link-current inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]" aria-current="page">Inicio</Link>
-            <Link href="/catalogo" className="catalog-nav-link inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Catálogo</Link>
-              <a href="#categorias" className="catalog-nav-link inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Categorías</a>
-              <a href="#nosotros" className="catalog-nav-link inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Nosotros</a>
-              <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="catalog-nav-link inline-flex min-h-11 items-center gap-2 rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]"><MessageCircle size={17} aria-hidden="true" /> Contacto</a>
+            <Link href="/inicio" className="inicio-nav-link inicio-nav-link-current inline-flex min-h-11 items-center px-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]" aria-current="page">Inicio</Link>
+            <Link href="/catalogo" className="inicio-nav-link inline-flex min-h-11 items-center px-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Catálogo</Link>
+              <a href="#categorias" className="inicio-nav-link inline-flex min-h-11 items-center px-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Categorías</a>
+              <a href="#nosotros" className="inicio-nav-link inline-flex min-h-11 items-center px-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Nosotros</a>
+              <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="inicio-nav-link inline-flex min-h-11 items-center gap-2 px-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]"><MessageCircle size={17} aria-hidden="true" /> Contacto</a>
               <ThemeToggle />
           </div>
           <div className="flex items-center gap-2 md:hidden">
@@ -74,17 +74,21 @@ export default async function StoreHomePage() {
       </header>
 
       <main id="contenido">
-        <section className="inicio-home-hero relative isolate overflow-hidden border-b-8 border-[#ff0126]">
+        <section className="inicio-home-hero relative isolate overflow-hidden border-b-8 border-[#ff0126] bg-[#ff0126]">
           <div className="inicio-hero-effects pointer-events-none absolute inset-0" aria-hidden="true">
             <span className="inicio-wave inicio-wave-one" />
             <span className="inicio-wave inicio-wave-two" />
+            <span className="inicio-spark inicio-spark-one" />
+            <span className="inicio-spark inicio-spark-two" />
+            <span className="inicio-spark inicio-spark-three" />
+            <span className="inicio-spark inicio-spark-four" />
           </div>
           <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
             <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(360px,.95fr)]">
               <div className="inicio-hero-copy relative z-10 max-w-2xl">
                 <p className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-[#ff0126]">BOUTIQUE CHICAS ÍNTIMAS</p>
                 <h1 className="font-[family-name:var(--font-inicio-brand)] text-[clamp(3.25rem,8vw,6.25rem)] leading-[0.92] text-[#1e1a1c] text-balance">
-                  Prendas para ti y para <span className="inicio-hero-silver text-[#ff0126]">toda</span> tu familia
+                  Prendas para ti y para <span className="inicio-hero-silver text-[#ff0126]">toda</span> la familia
                 </h1>
                 <p className="mt-6 max-w-xl text-base leading-7 text-[#5b4041] sm:text-lg">
                   Somos tu mayorista de confianza en el estado Carabobo. Compra al mayor o al detal con envíos a todo el país.
@@ -102,19 +106,7 @@ export default async function StoreHomePage() {
                 </div>
               </div>
 
-              <div className="relative hidden min-h-[390px] items-center justify-center lg:flex" aria-hidden="true">
-                <div className="inicio-hero-orbit absolute size-[330px] rounded-full" />
-                <div className="absolute left-4 top-16 rounded-2xl border border-[#ff0126]/20 bg-white/85 px-5 py-4 shadow-[0_18px_40px_rgba(217,0,32,.10)] backdrop-blur-md">
-                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#ff0126]">Belleezaa</span>
-                  <p className="mt-1 font-[family-name:var(--font-inicio-heading)] text-xl font-semibold text-[#1e1a1c]">Para toda la familia</p>
-                </div>
-                <div className="absolute bottom-12 right-0 rounded-2xl border border-[#ff0126]/20 bg-white/85 px-5 py-4 shadow-[0_18px_40px_rgba(217,0,32,.10)] backdrop-blur-md">
-                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#ff0126]">Compra fácil</span>
-                  <p className="mt-1 font-[family-name:var(--font-inicio-heading)] text-xl font-semibold text-[#1e1a1c]">Mayor y detal</p>
-                </div>
-                <div className="absolute bottom-16 left-14 size-3 rounded-full bg-[#ff0126] shadow-[0_0_18px_rgba(255,1,38,.45)]" />
-                <div className="absolute right-16 top-12 size-2 rounded-full bg-[#ff0126]/70" />
-              </div>
+              <div className="hidden min-h-[390px] lg:block" aria-hidden="true" />
             </div>
 
             <div className="inicio-trust-strip mt-10 grid gap-px overflow-hidden rounded-2xl border border-[#ff0126]/20 sm:grid-cols-2 lg:grid-cols-4">
