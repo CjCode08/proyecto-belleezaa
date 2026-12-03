@@ -98,7 +98,7 @@ export default async function CashClosuresPage({
   const closeDetailHref = historyHref(page);
 
   return (
-    <main className="min-h-dvh bg-rose-50/30 px-4 py-6 text-slate-800 dark:text-slate-100 sm:px-6">
+    <main className="cash-closure-page min-h-dvh bg-rose-50/30 px-4 py-6 text-slate-800 dark:text-slate-100 sm:px-6">
       <div className="mx-auto max-w-7xl">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-rose-100 pb-5">
           <div className="flex items-center gap-3"><Image src="/faviconBelleezaa.png" alt="Belleezaa" width={36} height={36} /><div><h1 className="text-2xl font-semibold">Punto de venta</h1><p className="text-sm text-slate-600">{profile.full_name}</p></div></div>

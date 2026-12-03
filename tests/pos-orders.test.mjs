@@ -1155,6 +1155,7 @@ test("cierre de caja usa contraste legible en la tabla de historico", async () =
   assert.match(page,/Cerrar detalle/);
   assert.match(page,/closeDetailHref/);
   assert.match(page,/cash-closure-detail/);
+  assert.match(page,/cash-closure-page/);
   assert.match(css,/\.cash-closure-table td/);
   assert.match(css,/color: #1e293b/);
   assert.match(css,/color: #64748b/);

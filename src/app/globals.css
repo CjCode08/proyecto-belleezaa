@@ -131,6 +131,31 @@
   color: #1e293b;
 }
 
+.cash-closure-page {
+  color: #1e293b;
+}
+
+.cash-closure-page h1,
+.cash-closure-page h2,
+.cash-closure-page h3,
+.cash-closure-page dt,
+.cash-closure-page th,
+.cash-closure-page td,
+.cash-closure-page dd,
+.cash-closure-page b {
+  color: #1e293b;
+}
+
+.cash-closure-page .text-rose-700,
+.cash-closure-detail > div:first-child > div:first-child > p {
+  color: #be123c;
+}
+
+.cash-closure-page .text-slate-600,
+.cash-closure-page .cash-closure-muted {
+  color: #64748b;
+}
+
 .cash-closure-detail dt,
 .cash-closure-detail h3,
 .cash-closure-detail b {
@@ -170,6 +195,27 @@
 
 :root[data-theme="dark"] .cash-closure-detail .text-slate-600 {
   color: var(--dark-muted);
+}
+
+:root[data-theme="dark"] .cash-closure-page h1,
+:root[data-theme="dark"] .cash-closure-page h2,
+:root[data-theme="dark"] .cash-closure-page h3,
+:root[data-theme="dark"] .cash-closure-page dt,
+:root[data-theme="dark"] .cash-closure-page th,
+:root[data-theme="dark"] .cash-closure-page td,
+:root[data-theme="dark"] .cash-closure-page dd,
+:root[data-theme="dark"] .cash-closure-page b {
+  color: var(--dark-text);
+}
+
+:root[data-theme="dark"] .cash-closure-page .text-slate-600,
+:root[data-theme="dark"] .cash-closure-page .cash-closure-muted {
+  color: var(--dark-muted);
+}
+
+:root[data-theme="dark"] .cash-closure-page .text-rose-700,
+:root[data-theme="dark"] .cash-closure-detail > div:first-child > div:first-child > p {
+  color: var(--dark-accent);
 }
 
 :root[data-theme="dark"] .cash-closure-table th {
