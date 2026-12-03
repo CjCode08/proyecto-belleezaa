@@ -8,6 +8,9 @@ import { ThemeToggle } from "./theme-toggle";
 export function GlobalToolbar() {
   const pathname = usePathname();
   const showLogout = pathname.startsWith("/inventario");
+  const publicStore = pathname === "/inicio" || pathname.startsWith("/catalogo");
+
+  if (publicStore) return null;
 
   return (
     <div className="mx-auto flex w-full max-w-7xl items-center justify-end gap-2">

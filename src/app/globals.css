@@ -125,6 +125,22 @@
   color: #1e293b;
 }
 
+.cash-closure-detail,
+.cash-closure-detail dl,
+.cash-closure-detail dd {
+  color: #1e293b;
+}
+
+.cash-closure-detail dt,
+.cash-closure-detail h3,
+.cash-closure-detail b {
+  color: #334155;
+}
+
+.cash-closure-detail .text-slate-600 {
+  color: #64748b;
+}
+
 .cash-closure-table th {
   color: #334155;
   background-color: #fff1f2;
@@ -141,6 +157,19 @@
 
 :root[data-theme="dark"] .cash-closure-table {
   color: var(--dark-text);
+}
+
+:root[data-theme="dark"] .cash-closure-detail,
+:root[data-theme="dark"] .cash-closure-detail dl,
+:root[data-theme="dark"] .cash-closure-detail dd,
+:root[data-theme="dark"] .cash-closure-detail dt,
+:root[data-theme="dark"] .cash-closure-detail h3,
+:root[data-theme="dark"] .cash-closure-detail b {
+  color: var(--dark-text);
+}
+
+:root[data-theme="dark"] .cash-closure-detail .text-slate-600 {
+  color: var(--dark-muted);
 }
 
 :root[data-theme="dark"] .cash-closure-table th {
@@ -164,6 +193,11 @@
   background-color: var(--background);
   border-color: var(--surface-border);
   color: var(--foreground);
+}
+
+body:has(.inicio-page) > .theme-control-bar,
+body:has(.catalogo-page) > .theme-control-bar {
+  display: none;
 }
 
 @media (max-width: 767px) {

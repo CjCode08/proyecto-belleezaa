@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { logoutPos } from "@/app/login/actions";
 import { requirePosProfile } from "@/lib/auth/pos-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -95,6 +95,7 @@ export default async function CashClosuresPage({
     const query = params.toString();
     return query ? `/pos/cierre-caja?${query}` : "/pos/cierre-caja";
   };
+  const closeDetailHref = historyHref(page);
 
   return (
     <main className="min-h-dvh bg-rose-50/30 px-4 py-6 text-slate-800 dark:text-slate-100 sm:px-6">
@@ -116,14 +117,17 @@ export default async function CashClosuresPage({
         {!filters.valid && <p role="alert" className="text-sm text-red-700">Revisa las fechas: Desde debe ser anterior o igual a Hasta.</p>}
 
         {detail && (
-          <section aria-labelledby="closure-detail-title" className="mb-6 rounded-2xl border border-rose-100 bg-white p-5">
+          <section aria-labelledby="closure-detail-title" className="cash-closure-detail mb-6 rounded-2xl border border-rose-100 bg-white p-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div><p className="text-xs font-semibold uppercase tracking-wide text-rose-700">Detalle del cierre</p><h3 id="closure-detail-title" className="mt-1 text-xl font-semibold">{dateFormat.format(new Date(`${detail.closure_date}T12:00:00Z`))}</h3><p className="mt-1 text-sm text-slate-600">{detail.cashier_name} · {detail.cashier_username}</p></div>
-              <span className={`inline-flex min-h-8 items-center rounded-full px-3 text-sm font-semibold ${detail.status === "exacto" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{detail.status === "exacto" ? "Exacto" : "Con diferencia"}</span>
+              <div><p className="text-xs font-semibold uppercase tracking-wide text-rose-700">Detalle del cierre</p><h3 id="closure-detail-title" className="mt-1 text-xl font-semibold text-slate-900">{dateFormat.format(new Date(`${detail.closure_date}T12:00:00Z`))}</h3><p className="mt-1 text-sm text-slate-600">{detail.cashier_name} · {detail.cashier_username}</p></div>
+              <div className="flex items-center gap-2">
+                <span className={`inline-flex min-h-8 items-center rounded-full px-3 text-sm font-semibold ${detail.status === "exacto" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{detail.status === "exacto" ? "Exacto" : "Con diferencia"}</span>
+                <Link href={closeDetailHref} prefetch={false} aria-label="Cerrar detalle del cierre" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-200 px-3 text-sm font-semibold text-rose-700 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"><X size={18} aria-hidden="true" /> Cerrar detalle</Link>
+              </div>
             </div>
             <dl className="mt-5 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-rose-100 p-4"><dt className="font-semibold">Bolívares</dt><dd className="mt-2 grid grid-cols-3 gap-2 text-sm"><span><b className="block text-xs text-slate-600">Esperado</b>Bs. {amountFormat.format(detail.ves_expected)}</span><span><b className="block text-xs text-slate-600">Contado</b>Bs. {amountFormat.format(detail.ves_declared)}</span><span><b className="block text-xs text-slate-600">Diferencia</b>Bs. {amountFormat.format(detail.ves_difference)}</span></dd></div>
-              <div className="rounded-xl border border-rose-100 p-4"><dt className="font-semibold">Divisas</dt><dd className="mt-2 grid grid-cols-3 gap-2 text-sm"><span><b className="block text-xs text-slate-600">Esperado</b>{posMoney(detail.usd_expected, "divisas")}</span><span><b className="block text-xs text-slate-600">Contado</b>{posMoney(detail.usd_declared, "divisas")}</span><span><b className="block text-xs text-slate-600">Diferencia</b>{posMoney(detail.usd_difference, "divisas")}</span></dd></div>
+              <div className="rounded-xl border border-rose-100 p-4"><dt className="font-semibold text-slate-900">Bolívares</dt><dd className="mt-2 grid grid-cols-3 gap-2 text-sm text-slate-900"><span><b className="block text-xs text-slate-600">Esperado</b>Bs. {amountFormat.format(detail.ves_expected)}</span><span><b className="block text-xs text-slate-600">Contado</b>Bs. {amountFormat.format(detail.ves_declared)}</span><span><b className="block text-xs text-slate-600">Diferencia</b>Bs. {amountFormat.format(detail.ves_difference)}</span></dd></div>
+              <div className="rounded-xl border border-rose-100 p-4"><dt className="font-semibold text-slate-900">Divisas</dt><dd className="mt-2 grid grid-cols-3 gap-2 text-sm text-slate-900"><span><b className="block text-xs text-slate-600">Esperado</b>{posMoney(detail.usd_expected, "divisas")}</span><span><b className="block text-xs text-slate-600">Contado</b>{posMoney(detail.usd_declared, "divisas")}</span><span><b className="block text-xs text-slate-600">Diferencia</b>{posMoney(detail.usd_difference, "divisas")}</span></dd></div>
             </dl>
             {detail.comment && <p className="mt-4 whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-sm">{detail.comment}</p>}
             <p className="mt-3 text-xs text-slate-600">Procesado el {dateTimeFormat.format(new Date(detail.created_at))}</p>

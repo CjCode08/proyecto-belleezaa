@@ -12,6 +12,7 @@ import { isCheckoutTestEnabled } from "@/lib/catalog/checkout-origin";
 import { CommercialCart, CommercialCartLink, ProductDetails } from "./commercial-cart";
 import { CatalogFilters } from "./filters";
 import { RefreshCatalogStock } from "./refresh-stock";
+import { ThemeToggle } from "../theme-toggle";
 
 export const instant = false;
 export const metadata: Metadata = {
@@ -139,11 +140,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   ) ? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? null : null;
 
   return (
-    <div className={`${outfit.variable} ${jakarta.variable} ${lobster.variable} min-h-screen bg-[#faf9f6] font-[family-name:var(--font-catalog-body)] text-[#1e1a1c]`}>
+    <div className={`catalogo-page ${outfit.variable} ${jakarta.variable} ${lobster.variable} min-h-screen bg-[#faf9f6] font-[family-name:var(--font-catalog-body)] text-[#1e1a1c]`}>
       <RefreshCatalogStock />
       <CommercialCart rate={rate?.rate ?? null} checkoutMode={checkoutMode} checkoutSiteKey={checkoutSiteKey}>
       <a href="#productos" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3 focus:text-[#ff0126] focus:outline-2">Ir a los productos</a>
-      <header className="sticky top-12 z-40 border-b border-[#e8e6e1] bg-[#faf9f6]">
+      <header className="sticky top-0 z-40 border-b border-[#e8e6e1] bg-[#faf9f6]">
         <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-3 px-4 sm:px-6 lg:flex-nowrap lg:gap-6 lg:px-8">
           <Link href="/inicio" aria-label="Belleezaa, ir al inicio" className="catalog-brand-link inline-flex min-h-16 shrink-0 items-center gap-2 font-[family-name:var(--font-catalog-brand)] text-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff0126]">
             <Image src="/faviconBelleezaa.png" alt="" width={32} height={32} priority className="size-8 rounded-full" />
@@ -153,7 +154,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
             <a href="#productos" aria-current="page" className="catalog-nav-link catalog-nav-link-current inline-flex min-h-11 items-center gap-2 rounded-md px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Catálogo</a>
             <a href="#buscar" className="catalog-nav-link inline-flex min-h-11 items-center gap-2 rounded-md px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]"><Search size={16} aria-hidden="true" /> Buscar prendas</a>
           </nav>
-          <CommercialCartLink />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <CommercialCartLink />
+          </div>
         </div>
       </header>
       <main id="productos" className="mx-auto max-w-7xl scroll-mt-36 px-4 pb-12 sm:px-6 lg:scroll-mt-32 lg:px-8">

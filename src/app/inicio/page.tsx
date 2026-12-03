@@ -63,6 +63,7 @@ export default async function StoreHomePage() {
               <a href="#categorias" className="catalog-nav-link inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Categorías</a>
               <a href="#nosotros" className="catalog-nav-link inline-flex min-h-11 items-center rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]">Nosotros</a>
               <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="catalog-nav-link inline-flex min-h-11 items-center gap-2 rounded-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0126]"><MessageCircle size={17} aria-hidden="true" /> Contacto</a>
+              <ThemeToggle />
           </div>
           <div className="flex items-center gap-2 md:hidden">
             <ThemeToggle />

@@ -26,3 +26,11 @@ test("portada y catálogo comparten el rojo principal", () => {
   assert.doesNotMatch(commerce, /#b50638|#92002a|#720429|#a90c38/);
   assert.match(commerce, /ff0126/);
 });
+
+test("la e-commerce coloca el tema dentro de la navegación", () => {
+  assert.match(home, /<ThemeToggle \/>/);
+  assert.match(catalog, /import \{ ThemeToggle \} from "\.\.\/theme-toggle"/);
+  assert.match(catalog, /<ThemeToggle \/>/);
+  assert.match(catalog, /sticky top-0/);
+  assert.doesNotMatch(catalog, /sticky top-12/);
+});
