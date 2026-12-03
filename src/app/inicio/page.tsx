@@ -55,8 +55,7 @@ export default async function StoreHomePage() {
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Ir al contenido</a>
       <header className="border-b border-[#e8e6e1] bg-[#faf9f6]">
         <nav aria-label="Navegación principal" className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
-          <Link href="/inicio" className="inline-flex items-center gap-2 font-[family-name:var(--font-inicio-brand)] text-3xl text-[#b50638]">
-            <Image src="/faviconBelleezaa.png" alt="" width={36} height={36} priority className="size-9 rounded-full" />
+          <Link href="/inicio" className="inline-flex items-center font-[family-name:var(--font-inicio-brand)] text-3xl text-[#ff0126]">
             Belleezaa
           </Link>
           <div className="hidden flex-wrap items-center justify-end gap-2 text-sm font-semibold md:flex">
@@ -73,7 +72,7 @@ export default async function StoreHomePage() {
       </header>
 
       <main id="contenido">
-        <section className="flex min-h-[400px] items-center border-b-8 border-[#720429] bg-[#a90c38] text-white sm:min-h-[440px]">
+        <section className="flex min-h-[400px] items-center border-b-8 border-[#ff0126] bg-[#ff0126] text-white sm:min-h-[440px]">
           <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
             <h1 className="font-[family-name:var(--font-inicio-brand)] text-6xl leading-tight sm:text-7xl lg:text-8xl">Belleezaa</h1>
             <div aria-hidden="true" className="mt-4 h-1 w-16 bg-[#ffd9dd]" />

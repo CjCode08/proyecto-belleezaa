@@ -13,8 +13,10 @@ test("la portada usa el nuevo texto comercial y la nueva presentación", () => {
   assert.match(home, /Somos tu mayorista de confianza/);
 });
 
-test("el logo de Belleezaa acompaña el nombre en portada y catálogo", () => {
-  assert.match(home, /src="\/faviconBelleezaa\.png"/);
+test("la portada usa el rojo solicitado y mantiene el nombre sin logo", () => {
+  assert.match(home, /bg-\[#ff0126\]/);
+  assert.match(home, /border-\[#ff0126\]/);
+  assert.doesNotMatch(home, /<Image src="\/faviconBelleezaa\.png"/);
   assert.match(catalog, /src="\/faviconBelleezaa\.png"/);
   assert.match(catalog, /Somos tu mayorista de confianza/);
 });

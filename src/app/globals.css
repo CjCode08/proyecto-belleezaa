@@ -102,6 +102,42 @@
 :root[data-theme="dark"] :is(input, textarea)::placeholder { color: #b7b1b0; opacity: 1; }
 :root[data-theme="dark"] input[type="date"] { color-scheme: dark; }
 
+.cash-closure-table {
+  color: #1e293b;
+}
+
+.cash-closure-table th {
+  color: #334155;
+  background-color: #fff1f2;
+}
+
+.cash-closure-table td {
+  color: #1e293b;
+  background-color: #ffffff;
+}
+
+.cash-closure-muted {
+  color: #64748b;
+}
+
+:root[data-theme="dark"] .cash-closure-table {
+  color: var(--dark-text);
+}
+
+:root[data-theme="dark"] .cash-closure-table th {
+  color: var(--dark-text);
+  background-color: var(--dark-page);
+}
+
+:root[data-theme="dark"] .cash-closure-table td {
+  color: var(--dark-text);
+  background-color: var(--dark-surface);
+}
+
+:root[data-theme="dark"] .cash-closure-muted {
+  color: var(--dark-muted);
+}
+
 .theme-control-bar {
   position: sticky;
   top: 0;

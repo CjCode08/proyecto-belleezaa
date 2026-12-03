@@ -1147,6 +1147,16 @@ test("cierre de caja diario es individual, idempotente y conserva movimientos", 
   } finally { await db.close(); }
 });
 
+test("cierre de caja usa contraste legible en la tabla de historico", async () => {
+  const page = await readFile(new URL("../src/app/pos/cierre-caja/page.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
+  assert.match(page,/cash-closure-table/);
+  assert.match(page,/cash-closure-muted/);
+  assert.match(css,/\.cash-closure-table td/);
+  assert.match(css,/color: #1e293b/);
+  assert.match(css,/color: #64748b/);
+});
+
 test("filtros POS validan fechas inclusivas y moneda", () => {
   assert.deepEqual(parsePosFilters({}), { from: "", to: "", currency: "", seller: "", cashier: "", valid: true });
   assert.equal(parsePosFilters({ desde: "2026-11-01", hasta: "2026-11-30", moneda: "divisas" }).valid, true);
