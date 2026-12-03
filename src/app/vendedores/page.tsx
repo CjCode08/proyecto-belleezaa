@@ -77,6 +77,7 @@ export default async function SellersPage({ searchParams }: { searchParams: Prom
       municipality: typeof row.municipality === "string" ? row.municipality : null,
       address: typeof row.address === "string" ? row.address : null,
       cash_tender: typeof row.cash_tender === "string" ? row.cash_tender : null,
+      shipping_cost: typeof row.shipping_cost === "number" ? row.shipping_cost : 0,
       attention_channel: typeof row.attention_channel === "string" ? row.attention_channel : null,
       deleted_at: typeof row.deleted_at === "string" ? row.deleted_at : null,
       deleted_by_name: typeof row.deleted_by_name === "string" ? row.deleted_by_name : null,

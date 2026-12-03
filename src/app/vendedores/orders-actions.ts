@@ -17,10 +17,11 @@ type NewOrder = {
   municipality: string;
   address: string;
   cashTender: string;
+  shippingCost: number;
   items: { kind: "variant" | "bundle"; id: string; quantity: number }[];
 };
 
-export type CreateSellerOrderResult = { error?: string; orderId?: string; reused?: boolean; retryable?: boolean };
+export type CreateSellerOrderResult = { error?: string; orderId?: string; reused?: boolean; retryable?: boolean; exchangeRate?: number };
 
 export async function createSellerOrder(input: NewOrder): Promise<CreateSellerOrderResult> {
   if (!input || typeof input !== "object") return { error: "El pedido enviado no es valido." };
@@ -36,6 +37,7 @@ export async function createSellerOrder(input: NewOrder): Promise<CreateSellerOr
   const municipality = typeof input.municipality === "string" ? input.municipality.trim() : "";
   const address = typeof input.address === "string" ? input.address.trim() : "";
   const cashTender = typeof input.cashTender === "string" ? input.cashTender.trim() : "";
+  const shippingCost = input.shippingCost;
   if (input.attentionChannel === "online" && (!customerPhone || customerPhone.length > 30 || /[\u0000-\u001f\u007f]/.test(customerPhone))) {
     return { error: "Ingresa un telefono valido para la atencion online.", retryable: false };
   }
@@ -43,7 +45,9 @@ export async function createSellerOrder(input: NewOrder): Promise<CreateSellerOr
     || fulfillment !== "pickup" && (!state || !municipality || !address || address.length > 500)
     || fulfillment === "delivery" && state !== "Carabobo"
     || fulfillment === "envio_nacional" && input.method === "efectivo"
-    || fulfillment === "delivery" && input.method === "efectivo" && (!cashTender || cashTender.length > 200)) {
+    || fulfillment === "delivery" && input.method === "efectivo" && (!cashTender || cashTender.length > 200)
+    || !Number.isFinite(shippingCost) || shippingCost < 0 || shippingCost > 1000000
+    || Math.round(shippingCost * 100) !== shippingCost * 100) {
     return { error: "Completa la entrega y el pago segun las reglas disponibles.", retryable: false };
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.key)
@@ -72,6 +76,7 @@ export async function createSellerOrder(input: NewOrder): Promise<CreateSellerOr
     p_municipality: fulfillment === "pickup" ? null : municipality,
     p_address: fulfillment === "pickup" ? null : address,
     p_cash_tender: fulfillment === "delivery" && input.method === "efectivo" ? cashTender : null,
+    p_shipping_cost: fulfillment === "pickup" ? 0 : shippingCost,
   });
   if (error || !data?.[0]?.order_id) {
     const message = error?.message ?? "";
@@ -94,5 +99,9 @@ export async function createSellerOrder(input: NewOrder): Promise<CreateSellerOr
     const safeMessage = message.replace(/[\r\n\t]+/g, " ").slice(0, 180);
     return { error: `No se pudo confirmar el pedido (codigo ${code || "desconocido"})${safeMessage ? `: ${safeMessage}` : ""}. Conservamos el carrito; puedes reintentar.` };
   }
-  return { orderId: data[0].order_id, reused: data[0].reused };
+  return {
+    orderId: data[0].order_id,
+    reused: data[0].reused,
+    exchangeRate: typeof data[0].exchange_rate === "number" ? data[0].exchange_rate : undefined,
+  };
 }

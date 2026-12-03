@@ -1,8 +1,10 @@
 "use client";
 
 import { Clock3, CircleCheck, CircleX } from "lucide-react";
+import { useState } from "react";
 import { attentionChannelLabel } from "@/lib/sellers/attention-channel";
-import { buildSellerOrderSummary } from "@/lib/sellers/order-summary";
+import type { SellerOrderSummary } from "@/lib/sellers/order-summary";
+import { OrderPreview } from "./order-preview";
 
 type OrderItem = {
   kind: "variant" | "bundle";
@@ -25,6 +27,7 @@ export type SellerOrder = {
   municipality: string | null;
   address: string | null;
   cash_tender: string | null;
+  shipping_cost: number | null;
   attention_channel: string | null;
   deleted_at: string | null;
   deleted_by_name: string | null;
@@ -58,9 +61,11 @@ const methodLabels: Record<string, string> = {
 };
 
 export function OrdersPanel({ orders }: { orders: SellerOrder[] }) {
-  function downloadOrder(order: SellerOrder) {
+  const [preview, setPreview] = useState<SellerOrderSummary | null>(null);
+
+  function openOrder(order: SellerOrder) {
     const fulfillment = order.fulfillment === "delivery" || order.fulfillment === "envio_nacional" ? order.fulfillment : "pickup";
-    const text = buildSellerOrderSummary({
+    setPreview({
       orderId: order.id,
       customerName: order.customer_name ?? "",
       customerId: order.customer_id ?? "",
@@ -73,6 +78,8 @@ export function OrdersPanel({ orders }: { orders: SellerOrder[] }) {
       address: order.address ?? "",
       cashTender: order.cash_tender ?? "",
       totalUsd: order.total_usd,
+      shippingCostUsd: order.shipping_cost ?? 0,
+      exchangeRate: order.exchange_rate,
       items: order.items.map((item) => ({
         name: item.product_name,
         selection: item.kind === "variant" ? [item.size, item.color, item.sku || "Sin SKU"].filter(Boolean).join(" / ") : `Bulto: ${item.bundle_description ?? "Surtido"}`,
@@ -80,15 +87,6 @@ export function OrdersPanel({ orders }: { orders: SellerOrder[] }) {
         totalUsd: item.total_usd,
       })),
     });
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `ORD-${order.id.slice(0, 8).toUpperCase()}.txt`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
   }
 
   if (!orders.length) {
@@ -97,6 +95,7 @@ export function OrdersPanel({ orders }: { orders: SellerOrder[] }) {
 
   return (
     <section aria-label="Ordenes" className="mt-5 space-y-3">
+      <OrderPreview order={preview} onClose={() => setPreview(null)} />
       {orders.map((order) => (
         <article key={order.id} className="rounded-2xl border border-rose-100 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -133,7 +132,7 @@ export function OrdersPanel({ orders }: { orders: SellerOrder[] }) {
               {order.total_ves !== null && <p className="mt-1">{moneyVes.format(order.total_ves)}</p>}
             </div>
           </div>
-          {order.attention_channel === "online" && <button type="button" className="mt-3 min-h-11 rounded-xl border border-rose-200 px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50" onClick={() => downloadOrder(order)}>Descargar resumen para cliente</button>}
+          {order.attention_channel === "online" && <button type="button" className="mt-3 min-h-11 rounded-xl border border-rose-200 px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50" onClick={() => openOrder(order)}>Ver resumen para cliente</button>}
         </article>
       ))}
     </section>

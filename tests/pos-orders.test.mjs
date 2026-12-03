@@ -69,7 +69,7 @@ async function fixture() {
     insert into inventory_product_prices values('${product}','divisas',10,8,3,'Tres por 24',90,false),('${product}','bolivares',12,9,3,'Tres por 27',100,false);
     insert into exchange_rates values(1,'USD','VES','${cashier}',(now() at time zone 'America/Caracas')::date,now(),40);
   `);
-  for (const name of ["20261123100000_sellers_orders.sql", "20261123120000_sellers_customer_fields.sql", "20261125100000_pos_orders_payments.sql", "20261125110000_pos_query_alias_fix.sql", "20261125120000_sellers_attention_channel.sql", "20261125130000_pos_order_deletion.sql", "20261125140000_admin_sales_dashboard.sql", "20261125150000_admin_weekly_commissions.sql", "20261125160000_admin_commission_processing.sql", "20261125170000_admin_commission_rate_10.sql", "20261125180000_admin_sales_date_range.sql", "20261125190000_admin_sales_range_periods.sql", "20261125200000_pos_order_available_stock.sql", "20261126100000_pos_transactions.sql", "20261126200000_order_reservation_45_minutes.sql", "20261126210000_seller_active_order_limit.sql", "20261203140000_sellers_online_order_details.sql"]) {
+  for (const name of ["20261123100000_sellers_orders.sql", "20261123120000_sellers_customer_fields.sql", "20261125100000_pos_orders_payments.sql", "20261125110000_pos_query_alias_fix.sql", "20261125120000_sellers_attention_channel.sql", "20261125130000_pos_order_deletion.sql", "20261125140000_admin_sales_dashboard.sql", "20261125150000_admin_weekly_commissions.sql", "20261125160000_admin_commission_processing.sql", "20261125170000_admin_commission_rate_10.sql", "20261125180000_admin_sales_date_range.sql", "20261125190000_admin_sales_range_periods.sql", "20261125200000_pos_order_available_stock.sql", "20261126100000_pos_transactions.sql", "20261126200000_order_reservation_45_minutes.sql", "20261126210000_seller_active_order_limit.sql", "20261203140000_sellers_online_order_details.sql", "20261203170000_sellers_order_shipping_cost.sql"]) {
     await db.exec(await readFile(new URL(`../supabase/migrations/${name}`, import.meta.url), "utf8"));
   }
   await db.exec(`set test.actor = '${cashier}'; insert into seller_orders(id,seller_id,payment_method,total_usd,idempotency_key,request_hash,expires_at,customer_name,customer_id)
@@ -294,6 +294,27 @@ test("vendedor guarda canal y lo conserva en reintentos, caja y recibo", async (
     assert.equal(Number(afterPayment.total_usd),20);
     assert.equal(afterPayment.items[0].quantity,2);
     assert.equal(Number(afterPayment.items[0].total_usd),20);
+  } finally { await db.close(); }
+});
+
+test("orden online conserva costo de entrega y lo devuelve por separado de productos", async () => {
+  const db = await fixture();
+  try {
+    await db.exec(`set test.actor = '${seller}'`);
+    const created = (await db.query(
+      "select * from public.sellers_create_order($1,'binance','Cliente Envio','12345678',$2,'online','04120000000','delivery','Carabobo','Bejuma','Calle 1',null,$3)",
+      ["00000000-0000-4000-8000-000000000020", JSON.stringify([{ kind: "variant", id: variant, quantity: 1 }]), 3.5]
+    )).rows[0];
+    const listed = (await db.query("select * from public.sellers_list_orders('todas',0)")).rows;
+    const saved = listed.find(entry => entry.id === created.order_id);
+    assert.equal(Number(saved.total_usd),10);
+    assert.equal(Number(saved.shipping_cost),3.5);
+    const free = (await db.query(
+      "select * from public.sellers_create_order($1,'binance','Cliente Gratis','12345678',$2,'online','04120000000','delivery','Carabobo','Valencia','Calle 1',null,$3)",
+      ["00000000-0000-4000-8000-000000000021", JSON.stringify([{ kind: "variant", id: variant, quantity: 2 }]), 5]
+    )).rows[0];
+    const afterFree = (await db.query("select * from public.sellers_list_orders('todas',0)")).rows.find(entry => entry.id === free.order_id);
+    assert.equal(Number(afterFree.shipping_cost),0);
   } finally { await db.close(); }
 });
 

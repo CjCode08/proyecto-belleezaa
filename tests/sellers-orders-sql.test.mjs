@@ -7,6 +7,7 @@ const returningFix = readFileSync(new URL("../supabase/migrations/20261123110000
 const customerFields = readFileSync(new URL("../supabase/migrations/20261123120000_sellers_customer_fields.sql", import.meta.url), "utf8");
 const reservation45 = readFileSync(new URL("../supabase/migrations/20261126200000_order_reservation_45_minutes.sql", import.meta.url), "utf8");
 const onlineDetails = readFileSync(new URL("../supabase/migrations/20261203140000_sellers_online_order_details.sql", import.meta.url), "utf8");
+const shippingCost = readFileSync(new URL("../supabase/migrations/20261203170000_sellers_order_shipping_cost.sql", import.meta.url), "utf8");
 
 test("las órdenes online conservan entrega, dirección y datos de pago", () => {
   assert.match(onlineDetails, /add column if not exists customer_phone text/);
@@ -18,6 +19,14 @@ test("las órdenes online conservan entrega, dirección y datos de pago", () => 
   assert.match(onlineDetails, /p_fulfillment = 'delivery' and v_state <> 'Carabobo'/);
   assert.match(onlineDetails, /p_fulfillment = 'envio_nacional' and p_payment_method = 'efectivo'/);
   assert.match(onlineDetails, /Clave reutilizada con datos distintos/);
+});
+
+test("el resumen online conserva el costo de entrega sin sumarlo al stock POS", () => {
+  assert.match(shippingCost, /shipping_cost numeric\(12,2\) not null default 0/);
+  assert.match(shippingCost, /p_shipping_cost numeric/);
+  assert.match(shippingCost, /v_result\.total_usd > 10 then 0/);
+  assert.match(shippingCost, /o\.shipping_cost/);
+  assert.doesNotMatch(shippingCost, /update public\.seller_order_items.*shipping_cost/s);
 });
 
 test("las reservas nuevas y renovadas duran 45 minutos", () => {

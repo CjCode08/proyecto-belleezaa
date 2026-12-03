@@ -8,15 +8,16 @@ import { canAddCommercialQuantity, commercialTotal, parseCommercialCart, type Co
 import { createSellerOrder } from "./orders-actions";
 import { isAttentionChannel, type AttentionChannel } from "@/lib/sellers/attention-channel";
 import { venezuelaMunicipalities } from "@/lib/catalog/venezuela";
-import { buildSellerOrderSummary, type SellerOrderSummary } from "@/lib/sellers/order-summary";
+import { type SellerOrderSummary } from "@/lib/sellers/order-summary";
+import { OrderPreview } from "./order-preview";
 
 type Method = "bolivares" | "binance" | "efectivo";
 type Fulfillment = "pickup" | "delivery" | "envio_nacional";
-type Draft = { items: CommercialItem[]; method: Method; customerName: string; customerId: string; customerPhone: string; attentionChannel: AttentionChannel | ""; fulfillment: Fulfillment; state: string; municipality: string; address: string; cashTender: string };
+type Draft = { items: CommercialItem[]; method: Method; customerName: string; customerId: string; customerPhone: string; attentionChannel: AttentionChannel | ""; fulfillment: Fulfillment; state: string; municipality: string; address: string; cashTender: string; shippingCost: string };
 type PendingOrder = { key: string; payload: string };
 
 const methods = { bolivares: "Bol\u00edvares", binance: "Binance", efectivo: "Efectivo en divisas" };
-const initial: Draft = { items: [], method: "bolivares", customerName: "", customerId: "", customerPhone: "", attentionChannel: "", fulfillment: "pickup", state: "", municipality: "", address: "", cashTender: "" };
+const initial: Draft = { items: [], method: "bolivares", customerName: "", customerId: "", customerPhone: "", attentionChannel: "", fulfillment: "pickup", state: "", municipality: "", address: "", cashTender: "", shippingCost: "" };
 const draftEvent = "belleza:sellers-draft";
 const actionStyle = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-rose-200 px-2 text-sm font-medium text-rose-700 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 disabled:opacity-50";
 const primaryStyle = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white hover:bg-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 disabled:opacity-50";
@@ -40,6 +41,7 @@ function readDraft(raw: string | null): Draft {
       municipality: typeof stored.municipality === "string" ? stored.municipality.slice(0, 80) : "",
       address: typeof stored.address === "string" ? stored.address.slice(0, 500) : "",
       cashTender: typeof stored.cashTender === "string" ? stored.cashTender.slice(0, 200) : "",
+      shippingCost: typeof stored.shippingCost === "string" ? stored.shippingCost.slice(0, 12) : "",
     };
   } catch {
     return initial;
@@ -126,35 +128,6 @@ export function SellersCart({ sellerId, products, imageUrls, catalogUnavailable 
     save({ ...draft, items });
   }
 
-  function downloadSummary() {
-    if (!createdSummary) return;
-    const text = buildSellerOrderSummary(createdSummary);
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `ORD-${createdSummary.orderId.slice(0, 8).toUpperCase()}.txt`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-  }
-
-  function printSummary() {
-    if (!createdSummary) return;
-    const text = buildSellerOrderSummary(createdSummary)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-    const popup = window.open("", "_blank", "width=720,height=900");
-    if (!popup) {
-      setOrderError("Permite ventanas emergentes para imprimir o guardar el resumen.");
-      return;
-    }
-    popup.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Resumen de orden</title><style>body{font-family:Arial,sans-serif;color:#1f2937;max-width:680px;margin:32px auto;padding:0 20px}pre{white-space:pre-wrap;font:14px/1.55 Arial,sans-serif}@media print{button{display:none}}</style></head><body><button onclick="window.print()">Imprimir o guardar PDF</button><pre>${text}</pre></body></html>`);
-    popup.document.close();
-  }
-
   function submitOrder() {
     if (!draft.items.length || total === null) return;
     setOrderError("");
@@ -163,6 +136,8 @@ export function SellersCart({ sellerId, products, imageUrls, catalogUnavailable 
     const customerId = draft.customerId.trim();
     const customerPhone = draft.customerPhone.trim();
     const attentionChannel = draft.attentionChannel;
+    const freeDelivery = draft.fulfillment === "delivery" && total / 100 > 10 && ["San Diego", "Naguanagua", "Valencia"].includes(draft.municipality);
+    const shippingCost = attentionChannel === "online" && draft.fulfillment !== "pickup" && !freeDelivery ? Number(draft.shippingCost) : 0;
     if (!isAttentionChannel(attentionChannel)) {
       setOrderError("Selecciona si el cliente esta siendo atendido online o en tienda.");
       return;
@@ -202,6 +177,10 @@ export function SellersCart({ sellerId, products, imageUrls, catalogUnavailable 
         setOrderError("Indica con que billete o billetes cancelara el cliente.");
         return;
       }
+      if (draft.fulfillment !== "pickup" && !freeDelivery && (!/^\d+(\.\d{1,2})?$/.test(draft.shippingCost) || !Number.isFinite(shippingCost) || shippingCost < 0 || shippingCost > 1000000)) {
+        setOrderError("Ingresa un costo valido para la entrega.");
+        return;
+      }
     }
     const payload = JSON.stringify({
       method: draft.method,
@@ -214,6 +193,7 @@ export function SellersCart({ sellerId, products, imageUrls, catalogUnavailable 
       municipality: attentionChannel === "online" ? draft.municipality : "",
       address: attentionChannel === "online" ? draft.address : "",
       cashTender: attentionChannel === "online" ? draft.cashTender : "",
+      shippingCost,
       items: draft.items.map(({ kind, selectionId, quantity }) => ({ kind, id: selectionId, quantity })),
     });
     let orderKey: PendingOrder;
@@ -256,6 +236,7 @@ export function SellersCart({ sellerId, products, imageUrls, catalogUnavailable 
           municipality: attentionChannel === "online" ? draft.municipality : "",
           address: attentionChannel === "online" ? draft.address : "",
           cashTender: attentionChannel === "online" ? draft.cashTender : "",
+          shippingCost,
           items: draft.items.map(({ kind, selectionId, quantity }) => ({ kind, id: selectionId, quantity })),
         });
         if (result.error || !result.orderId) {
@@ -302,11 +283,12 @@ export function SellersCart({ sellerId, products, imageUrls, catalogUnavailable 
           address: attentionChannel === "online" ? draft.address : "",
           cashTender: attentionChannel === "online" ? draft.cashTender : "",
           totalUsd: total === null ? 0 : total / 100,
+          shippingCostUsd: shippingCost,
+          exchangeRate: typeof result.exchangeRate === "number" ? result.exchangeRate : null,
           items: summaryItems,
         });
-        save({ items: [], method: draft.method, customerName: "", customerId: "", customerPhone: "", attentionChannel: "", fulfillment: "pickup", state: "", municipality: "", address: "", cashTender: "" });
-        router.push("/vendedores?vista=creadas");
-        router.refresh();
+        cart.current?.close();
+        save({ items: [], method: draft.method, customerName: "", customerId: "", customerPhone: "", attentionChannel: "", fulfillment: "pickup", state: "", municipality: "", address: "", cashTender: "", shippingCost: "" });
       } catch {
         setOrderError("No se pudo confirmar la respuesta. Reintenta el mismo pedido para verificarlo sin duplicarlo.");
       }
@@ -380,20 +362,15 @@ export function SellersCart({ sellerId, products, imageUrls, catalogUnavailable 
         })}
         </div>
       </section>
+      <OrderPreview order={createdSummary} onClose={() => {
+        setCreatedSummary(null);
+        router.push("/vendedores?vista=creadas");
+      }} />
       <dialog ref={cart} aria-labelledby="seller-order" className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-rose-100 bg-white p-5 text-slate-800 shadow-sm backdrop:bg-slate-900/40 sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <h2 id="seller-order" className="flex items-center gap-2 text-xl font-semibold"><ShoppingBag size={18} aria-hidden="true" /> Carrito</h2>
           <button type="button" title="Cerrar carrito" aria-label="Cerrar carrito" className={actionStyle} onClick={() => cart.current?.close()}><X size={18} aria-hidden="true" /></button>
         </div>
-        {createdSummary && <section aria-labelledby="seller-order-created" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-          <h3 id="seller-order-created" className="font-semibold">Orden creada: ORD-{createdSummary.orderId.slice(0, 8).toUpperCase()}</h3>
-          {createdSummary.attentionChannel === "online" && <p className="mt-1">Puedes enviarle al cliente un resumen descargable o guardarlo como PDF.</p>}
-          {createdSummary.attentionChannel === "online" && <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={primaryStyle} onClick={downloadSummary}>Descargar resumen</button>
-            <button type="button" className={actionStyle} onClick={printSummary}>Imprimir / PDF</button>
-          </div>}
-          <button type="button" className="mt-3 inline-flex min-h-11 items-center font-semibold text-rose-700 underline" onClick={() => { setCreatedSummary(null); cart.current?.close(); router.push("/vendedores?vista=creadas"); }}>Ver órdenes creadas</button>
-        </section>}
         <fieldset className="mt-4 grid gap-3 sm:grid-cols-2" disabled={isCreating}>
           <label htmlFor="seller-client-name" className="text-sm font-medium">Nombre y apellido
             <input id="seller-client-name" name="customerName" autoComplete="name" minLength={3} maxLength={120} required value={draft.customerName} onChange={(event) => save({ ...draft, customerName: event.target.value })} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-slate-900 outline-none focus:border-rose-500" />
@@ -426,6 +403,7 @@ export function SellersCart({ sellerId, products, imageUrls, catalogUnavailable 
                 state: fulfillment === "delivery" ? "Carabobo" : "",
                 municipality: "",
                 address: "",
+                shippingCost: fulfillment === "delivery" ? draft.shippingCost : "",
                 method: fulfillment === "envio_nacional" && draft.method === "efectivo" ? "binance" : draft.method,
               });
             }} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-slate-900 outline-none focus:border-rose-500">
@@ -451,8 +429,10 @@ export function SellersCart({ sellerId, products, imageUrls, catalogUnavailable 
               <textarea id="seller-address" name="address" autoComplete="street-address" required maxLength={500} rows={3} value={draft.address} onChange={(event) => save({ ...draft, address: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-rose-500" />
             </label>
           </>}
-          {draft.fulfillment === "delivery" && <p className="text-sm text-rose-700 sm:col-span-2">{total !== null && total / 100 > 10 && ["San Diego", "Naguanagua", "Valencia"].includes(draft.municipality) ? "Delivery gratis por compra mayor a $10." : "El costo de delivery se acuerda con el vendedor y no esta incluido en el total."}</p>}
-          {draft.fulfillment === "envio_nacional" && <p className="text-sm text-rose-700 sm:col-span-2">El costo de envio se acuerda con el vendedor y no esta incluido en el total.</p>}
+          {draft.fulfillment !== "pickup" && <label htmlFor="seller-shipping-cost" className="text-sm font-medium sm:col-span-2">Costo de {draft.fulfillment === "delivery" ? "delivery" : "envio"} (USD)
+            <input id="seller-shipping-cost" name="shippingCost" type="text" inputMode="decimal" autoComplete="off" required value={total !== null && total / 100 > 10 && draft.fulfillment === "delivery" && ["San Diego", "Naguanagua", "Valencia"].includes(draft.municipality) ? "0" : draft.shippingCost} disabled={total !== null && total / 100 > 10 && draft.fulfillment === "delivery" && ["San Diego", "Naguanagua", "Valencia"].includes(draft.municipality)} onChange={(event) => save({ ...draft, shippingCost: event.target.value.replace(",", ".") })} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-slate-900 outline-none focus:border-rose-500 disabled:bg-slate-100" />
+            <span className="mt-1 block text-xs text-[var(--seller-muted)]">{total !== null && total / 100 > 10 && draft.fulfillment === "delivery" && ["San Diego", "Naguanagua", "Valencia"].includes(draft.municipality) ? "Delivery gratis por compra mayor a $10." : "Este importe se incluira en el total general del resumen."}</span>
+          </label>}
         </fieldset>}
         <label htmlFor="seller-method" className="mt-4 block text-sm font-medium">Forma de pago</label>
         <select id="seller-method" className="mt-3 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-slate-900 outline-none focus:border-rose-500" value={draft.method} disabled={raw === undefined || isCreating} onChange={(event) => save({ ...draft, method: checkedMethod(event.target.value) })}>
@@ -483,10 +463,11 @@ export function SellersCart({ sellerId, products, imageUrls, catalogUnavailable 
             );
           })}
         </ul>
-        <p className="mt-3 text-sm" aria-live="polite">Total estimado (USD): <strong>{total === null ? "Sin precio para esta forma de pago" : usd.format(total / 100)}</strong></p>
+        <p className="mt-3 text-sm" aria-live="polite">Total de productos (USD): <strong>{total === null ? "Sin precio para esta forma de pago" : usd.format(total / 100)}</strong></p>
+        {draft.attentionChannel === "online" && draft.fulfillment !== "pickup" && total !== null && <p className="mt-1 text-sm">Total general (USD): <strong>{usd.format(total / 100 + (total / 100 > 10 && draft.fulfillment === "delivery" && ["San Diego", "Naguanagua", "Valencia"].includes(draft.municipality) ? 0 : Number(draft.shippingCost) || 0))}</strong></p>}
         <p className="mt-2 text-xs text-[var(--seller-muted)]">Al crear la orden, las prendas se reservan durante 45 minutos. Cada vendedor puede mantener hasta 3 órdenes activas al mismo tiempo. Caja confirmar&aacute; el pago.</p>
         {orderError && <p role="alert" className="mt-3 text-sm text-[var(--seller-accent)]">{orderError}</p>}
-          <button type="button" className={`${primaryStyle} mt-4 w-full`} disabled={!draft.items.length || total === null || isCreating || raw === undefined || draft.customerName.trim().split(/\s+/).length < 2 || !/^\d{6,12}$/.test(draft.customerId) || !isAttentionChannel(draft.attentionChannel) || (draft.attentionChannel === "online" && (!draft.customerPhone.trim() || (draft.fulfillment !== "pickup" && (!draft.state || !draft.municipality || !draft.address.trim())) || (draft.fulfillment === "delivery" && draft.method === "efectivo" && !draft.cashTender.trim())))} onClick={submitOrder}>{isCreating ? "Guardando orden..." : pendingOrder ? "Reintentar envio" : "Crear orden"}</button>
+          <button type="button" className={`${primaryStyle} mt-4 w-full`} disabled={!draft.items.length || total === null || isCreating || raw === undefined || draft.customerName.trim().split(/\s+/).length < 2 || !/^\d{6,12}$/.test(draft.customerId) || !isAttentionChannel(draft.attentionChannel) || (draft.attentionChannel === "online" && (!draft.customerPhone.trim() || (draft.fulfillment !== "pickup" && (!draft.state || !draft.municipality || !draft.address.trim() || !(total / 100 > 10 && draft.fulfillment === "delivery" && ["San Diego", "Naguanagua", "Valencia"].includes(draft.municipality)) && !/^\d+(\.\d{1,2})?$/.test(draft.shippingCost))) || (draft.fulfillment === "delivery" && draft.method === "efectivo" && !draft.cashTender.trim())))} onClick={submitOrder}>{isCreating ? "Guardando orden..." : pendingOrder ? "Reintentar envio" : "Crear orden"}</button>
         {backup && <p role="alert" className="mt-2 text-sm">No se pudo guardar en este dispositivo. El borrador se perder&aacute; al recargar.</p>}
       </dialog>
     </div>
