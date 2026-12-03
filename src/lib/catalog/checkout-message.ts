@@ -96,7 +96,8 @@ export function checkoutWhatsAppUrl(order: SavedCheckout, phone: string, mode: "
 
   const message = [
     mode === "test" ? "*SOLICITUD DE PRUEBA — NO ES UNA COMPRA REAL*" : "*SOLICITUD DE PEDIDO*",
-    `*Solicitud:* ${order.id}`,
+    "Hola, deseo solicitar este pedido.",
+    `*Correlativo:* ${order.id.slice(0, 8).toUpperCase()}`,
     "",
     "*DATOS DEL CLIENTE*",
     `*Nombre:* ${order.customerName}`,
@@ -117,18 +118,13 @@ export function checkoutWhatsAppUrl(order: SavedCheckout, phone: string, mode: "
     "*PRODUCTOS*",
     ...lines,
     "*RESUMEN*",
-    `*Total de productos:* *${dollars(total)}* / *${formatVesCents(BigInt(expectedVes))}*`,
-    `*Tasa aplicada (${order.rateDate}):* ${order.exchangeRate} Bs. por USD`,
-    "",
-    "*CONDICIONES*",
-    order.fulfillment === "delivery" && order.state === "Carabobo" &&
-      order.municipality !== null && ["San Diego", "Naguanagua", "Valencia"].includes(order.municipality) && total > 1000
-      ? "*Delivery gratis* para este municipio por compra mayor a $10."
-      : "El costo de delivery o envío se acuerda con el vendedor y *no está incluido en el total*.",
-    "",
-    "Precios y disponibilidad sujetos a confirmación.",
-    "El vendedor preparará la orden y enviará los datos de pago.",
+    order.payment === "bolivares"
+      ? `*Total de productos:* *${dollars(total)}* / *${formatVesCents(BigInt(expectedVes))}*`
+      : `*Total de productos:* *${dollars(total)}*`,
   );
+  if (order.payment === "bolivares") {
+    message.push(`*Tasa aplicada (${order.rateDate}):* ${order.exchangeRate} Bs. por USD`);
+  }
   const url = new URL(`https://wa.me/${phone}`);
   url.searchParams.set("text", message.join("\n"));
   return url.toString();

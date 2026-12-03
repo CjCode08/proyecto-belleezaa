@@ -94,12 +94,21 @@ export function commercialWhatsAppUrl(order: SavedCommercialCheckout, phone: str
   if (!Number.isSafeInteger(total) || total !== cents(order.totalUsd) || convertUsdCentsToVesCents(total, order.exchangeRate) !== BigInt(cents(order.totalVes))) throw new Error("Totales guardados inválidos.");
   const delivery = { pickup: "Retiro en tienda", delivery: "Delivery", envio_nacional: "Envío nacional" };
   const payments = { bolivares: "Bolívares", binance: "Binance", efectivo: "Efectivo" };
-  const message = [mode === "test" ? "*SOLICITUD DE PRUEBA — NO ES UNA COMPRA REAL*" : "*SOLICITUD DE PEDIDO*", `*Solicitud:* ${order.id}`, "", "*DATOS DEL CLIENTE*", `*Nombre:* ${order.customerName}`, `*Teléfono:* ${order.customerPhone}`, "", "*ENTREGA Y PAGO*", `*Entrega:* ${delivery[order.fulfillment]}`];
+  const message = [mode === "test" ? "*SOLICITUD DE PRUEBA — NO ES UNA COMPRA REAL*" : "*SOLICITUD DE PEDIDO*", "Hola, deseo solicitar este pedido.", `*Correlativo:* ${order.id.slice(0, 8).toUpperCase()}`, "", "*DATOS DEL CLIENTE*", `*Nombre:* ${order.customerName}`, `*Teléfono:* ${order.customerPhone}`, "", "*ENTREGA Y PAGO*", `*Entrega:* ${delivery[order.fulfillment]}`];
   if (order.fulfillment !== "pickup") { text(order.state); text(order.municipality); text(order.address); message.push(`*Estado:* ${order.state}`, `*Municipio:* ${order.municipality}`, `*Dirección:* ${order.address}`); }
   message.push(`*Pago:* ${payments[order.payment]}`);
   if (order.fulfillment === "delivery" && order.payment === "efectivo") message.push(`*Cancela con:* ${order.cashTender}`);
-  message.push("", "*PRODUCTOS*", ...lines, "*RESUMEN*", `*Total de productos:* *${dollars(total)}* / *${formatVesCents(BigInt(cents(order.totalVes)))}*`, `*Tasa aplicada (${order.rateDate}):* ${order.exchangeRate} Bs. por USD`, "", "*CONDICIONES*",
-    order.fulfillment === "delivery" && order.state === "Carabobo" && order.municipality !== null && ["San Diego", "Naguanagua", "Valencia"].includes(order.municipality) && total > 1000 ? "*Delivery gratis* para este municipio por compra mayor a $10." : "El costo de delivery o envío se acuerda con el vendedor y *no está incluido en el total*.",
-    "", "Precios y disponibilidad sujetos a confirmación.", "El vendedor preparará la orden y enviará los datos de pago.");
+  message.push(
+    "",
+    "*PRODUCTOS*",
+    ...lines,
+    "*RESUMEN*",
+    order.payment === "bolivares"
+      ? `*Total de productos:* *${dollars(total)}* / *${formatVesCents(BigInt(cents(order.totalVes)))}*`
+      : `*Total de productos:* *${dollars(total)}*`,
+  );
+  if (order.payment === "bolivares") {
+    message.push(`*Tasa aplicada (${order.rateDate}):* ${order.exchangeRate} Bs. por USD`);
+  }
   const url = new URL(`https://wa.me/${phone}`); url.searchParams.set("text", message.join("\n")); return url.toString();
 }
