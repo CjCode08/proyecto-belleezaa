@@ -6,6 +6,7 @@ const [home, catalog] = await Promise.all([
   readFile(new URL("../src/app/inicio/page.tsx", import.meta.url), "utf8"),
   readFile(new URL("../src/app/catalogo/page.tsx", import.meta.url), "utf8"),
 ]);
+const footerLegal = await readFile(new URL("../src/app/site-footer-legal.tsx", import.meta.url), "utf8");
 
 test("la portada usa el nuevo texto comercial y la nueva presentación", () => {
   assert.match(home, /BOUTIQUE CHICAS ÍNTIMAS/);
@@ -37,4 +38,14 @@ test("la e-commerce coloca el tema dentro de la navegación", () => {
   assert.match(catalog, /<ThemeToggle \/>/);
   assert.match(catalog, /sticky top-0/);
   assert.doesNotMatch(catalog, /sticky top-12/);
+});
+
+test("portada y catálogo comparten el crédito legal y de desarrollo", () => {
+  assert.match(home, /<SiteFooterLegal \/>/);
+  assert.match(catalog, /<SiteFooterLegal \/>/);
+  assert.match(footerLegal, /BOUTIQUE CHICAS INTIMAS, C\.A\./);
+  assert.match(footerLegal, /RIF J501231052/);
+  assert.match(footerLegal, /Proyecto desarrollado por/);
+  assert.match(footerLegal, /https:\/\/www\.instagram\.com\/promarkve\//);
+  assert.match(footerLegal, /@promarkve/);
 });

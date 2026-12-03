@@ -28,6 +28,7 @@ test("registra promociones y bultos de forma atómica e idempotente", async () =
       insert into public.exchange_rates values (1, 'USD', 'VES', 100, (clock_timestamp() at time zone 'America/Caracas')::date, '00000000-0000-4000-8000-000000000001', now());
     `);
     await db.exec(await readFile(new URL("../supabase/migrations/20261117110000_checkout_commercial_requests.sql", import.meta.url), "utf8"));
+    await db.exec(await readFile(new URL("../supabase/migrations/20261203130000_checkout_delivery_cash_tender.sql", import.meta.url), "utf8"));
     const items = [
       { kind: "variant", id: "10000000-0000-4000-8000-000000000001", quantity: 2 },
       { kind: "variant", id: "10000000-0000-4000-8000-000000000002", quantity: 2 },
@@ -52,6 +53,23 @@ test("registra promociones y bultos de forma atómica e idempotente", async () =
     await db.exec("update public.inventory_product_prices set promotion_quantity = 4 where payment_category = 'divisas'");
     const four = (await run("e".repeat(64), "binance", items.slice(0, 2))).rows[0];
     assert.equal(Number((await db.query("select total_usd from public.orders where id = $1", [four.order_id])).rows[0].total_usd), 28);
+    const cashDelivery = (await db.query(
+      "select * from public.checkout_create_commercial_request($1, 'Cliente', '0412', 'delivery', 'efectivo', 'Carabobo', 'Valencia', 'Calle 1', $2::jsonb, true, $3)",
+      ["2".repeat(64), JSON.stringify([items[0]]), "Un billete de $100"],
+    )).rows[0];
+    const cashOrder = (await db.query("select payment, checkout_cash_tender from public.orders where id = $1", [cashDelivery.order_id])).rows[0];
+    assert.equal(cashOrder.payment, "efectivo");
+    assert.equal(cashOrder.checkout_cash_tender, "Un billete de $100");
+    const cashRetry = (await db.query(
+      "select * from public.checkout_create_commercial_request($1, 'Cliente', '0412', 'delivery', 'efectivo', 'Carabobo', 'Valencia', 'Calle 1', $2::jsonb, true, $3)",
+      ["2".repeat(64), JSON.stringify([items[0]]), "Un billete de $100"],
+    )).rows[0];
+    assert.equal(cashRetry.order_id, cashDelivery.order_id);
+    assert.equal(cashRetry.reused, true);
+    await assert.rejects(db.query(
+      "select * from public.checkout_create_commercial_request($1, 'Cliente', '0412', 'delivery', 'efectivo', 'Carabobo', 'Valencia', 'Calle 1', $2::jsonb, true, $3)",
+      ["2".repeat(64), JSON.stringify([items[0]]), "Billete distinto"],
+    ), /Clave usada/);
     await db.exec("update public.inventory_product_prices set unit_price_usd = null where payment_category = 'divisas'");
     await assert.rejects(run("f".repeat(64), "binance", [{ ...items[0], quantity: 1 }]), /precio disponible/);
     const bundleOnly = (await run("1".repeat(64), "binance", [items[2]])).rows[0];
@@ -65,7 +83,7 @@ test("registra promociones y bultos de forma atómica e idempotente", async () =
     await db.exec("update public.inventory_product_prices set needs_review = false; update public.exchange_rates set effective_date = effective_date - 1");
     await assert.rejects(run("c".repeat(64), "bolivares"), /tasa válida/);
     await db.exec("update public.exchange_rates set effective_date = effective_date + 1");
-    assert.equal(Number((await db.query("select count(*) as count from public.orders")).rows[0].count), 4);
+    assert.equal(Number((await db.query("select count(*) as count from public.orders")).rows[0].count), 5);
     assert.equal((await db.query("select stock from public.product_variants where id = $1", [items[0].id])).rows[0].stock, 5);
     await db.exec("set role service_role");
     assert.equal((await run("a".repeat(64), "bolivares")).rows[0].reused, true);

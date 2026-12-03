@@ -13,6 +13,7 @@ import { CommercialCart, CommercialCartLink, ProductDetails } from "./commercial
 import { CatalogFilters } from "./filters";
 import { RefreshCatalogStock } from "./refresh-stock";
 import { ThemeToggle } from "../theme-toggle";
+import { SiteFooterLegal } from "../site-footer-legal";
 
 export const instant = false;
 export const metadata: Metadata = {
@@ -246,6 +247,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
               referrerPolicy="no-referrer-when-downgrade" className="mt-3 h-40 w-full rounded-lg border border-[#625a5c] bg-[#252526]" />
           </section>
         </div>
+        <SiteFooterLegal />
       </footer>
     </div>
   );

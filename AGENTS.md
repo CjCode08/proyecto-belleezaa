@@ -9,6 +9,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 <!-- END:nextjs-agent-rules -->
 
 - **Portada:** `/inicio` usa un hero responsive inspirado en la referencia, sin imágenes de prendas ni monograma; conserva tema claro/oscuro, navegación con enlaces limpios y barra de confianza comercial.
+- **Pie público:** `/inicio` y `/catalogo` comparten `SiteFooterLegal` con copyright, RIF de BOUTIQUE CHICAS INTIMAS, C.A. y crédito enlazado a `@promarkve`.
+- **Checkout comercial:** permite efectivo en divisas para retiro o delivery, no para envío nacional. Para delivery exige el billete o combinación y lo conserva en WhatsApp. Migración pendiente: `20261203130000_checkout_delivery_cash_tender.sql`; ejecutar una sola vez antes del despliegue.
 - **Ventas administrativas:** `/administracion/ventas` presenta el historial de recibos por fecha de pago, totales globales por USD y bolívares y totales por vendedor. Usa la migración `20261202130000_admin_sales_history.sql`; debe ejecutarse manualmente en Supabase antes del despliegue.
 - **Cierre de caja:** `/pos/transacciones` permite procesar el cierre diario individual de cada usuario de caja y `/pos/cierre-caja` muestra su historial. Usa `20261202140000_pos_individual_cash_closure.sql`; debe ejecutarse manualmente una sola vez en Supabase. El cierre conserva un snapshot de los movimientos y diferencia entre montos esperados y contados por moneda.
 - **Cierre de caja:** permite seleccionar una fecha anterior y, si el usuario es admin, la caja a cerrar. Si hay diferencia exige comentario obligatorio y lo conserva en el historial.

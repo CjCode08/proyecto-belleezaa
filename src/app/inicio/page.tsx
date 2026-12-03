@@ -8,6 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { catalogPageHref } from "@/lib/catalog/search";
 import { parseCommercialProduct } from "@/lib/catalog/commercial";
 import { ThemeToggle } from "../theme-toggle";
+import { SiteFooterLegal } from "../site-footer-legal";
 import { MobileNav } from "./mobile-nav";
 
 export const instant = false;
@@ -176,6 +177,7 @@ export default async function StoreHomePage() {
           </div></div>
           <div><h2 className="text-sm font-semibold">Visítanos</h2><p className="mt-3 text-sm leading-6 text-[#e9e0e3]">Boutique Chicas Íntimas, 2003, Valencia, Carabobo</p><a href={locationUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-[#ffb2b7] hover:underline"><MapPin size={17} aria-hidden="true" /> Cómo llegar</a><p><a href="#compras" className="inline-flex min-h-11 items-center text-sm hover:underline">Condiciones de compra</a></p></div>
         </div>
+        <SiteFooterLegal />
       </footer>
     </div>
   );

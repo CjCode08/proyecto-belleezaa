@@ -8,7 +8,7 @@ import type { CommercialItem } from "@/lib/catalog/commercial";
 import { CheckoutTurnstile } from "./checkout-turnstile";
 
 type Session = { kind: "pending"; key: string; request: CommercialCheckoutRequest } | { kind: "saved"; orderId: string; whatsappUrl: string; request: CommercialCheckoutRequest; cartHandled: boolean; cartError?: boolean };
-type CheckoutField = "customerName" | "customerPhone" | "fulfillment" | "payment" | "state" | "municipality" | "address";
+type CheckoutField = "customerName" | "customerPhone" | "fulfillment" | "payment" | "cashTender" | "state" | "municipality" | "address";
 type CheckoutControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 const empty = () => "";
 const field = "mt-1 min-h-11 w-full rounded-md border border-[#d6d3cd] bg-white px-3 py-2 text-[#1e1a1c]";
@@ -40,6 +40,7 @@ export function CommercialCheckout({ items, payment, setPayment, rateAvailable, 
   const [fulfillment, setFulfillment] = useState<CommercialCheckoutRequest["fulfillment"]>("pickup");
   const [state, setState] = useState("");
   const [municipality, setMunicipality] = useState("");
+  const [cashTender, setCashTender] = useState("");
   const [token, setToken] = useState("");
   const [resetCount, setResetCount] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -71,8 +72,11 @@ export function CommercialCheckout({ items, payment, setPayment, rateAvailable, 
     if (fieldName === "payment" && !["bolivares", "binance", "efectivo"].includes(value)) {
       message = "Selecciona un método de pago.";
     }
-    if (fieldName === "payment" && value === "efectivo" && fulfillment !== "pickup") {
-      message = "El pago en efectivo solo está disponible para retiro en tienda.";
+    if (fieldName === "payment" && value === "efectivo" && fulfillment === "envio_nacional") {
+      message = "El pago en efectivo solo está disponible para retiro o delivery.";
+    }
+    if (fieldName === "cashTender" && fulfillment === "delivery" && payment === "efectivo" && (!value.trim() || value.trim().length > 200 || /[\u0000-\u001f\u007f]/.test(value))) {
+      message = "Indica con qué billete o billetes vas a pagar.";
     }
     if (fieldName === "state" && fulfillment !== "pickup" && (!state || !Object.hasOwn(venezuelaMunicipalities, state) || fulfillment === "delivery" && state !== "Carabobo")) {
       message = fulfillment === "delivery" ? "Selecciona Carabobo como estado." : "Selecciona un estado.";
@@ -108,7 +112,11 @@ export function CommercialCheckout({ items, payment, setPayment, rateAvailable, 
     if (!customerPhone.trim() || customerPhone.trim().length > 30 || /[\u0000-\u001f\u007f]/.test(customerPhone)) errors.customerPhone = "Ingresa un teléfono válido.";
     if (!["pickup", "delivery", "envio_nacional"].includes(fulfillment)) errors.fulfillment = "Selecciona una forma de entrega.";
     if (!["bolivares", "binance", "efectivo"].includes(payment)) errors.payment = "Selecciona un método de pago.";
-    if (payment === "efectivo" && fulfillment !== "pickup") errors.payment = "El pago en efectivo solo está disponible para retiro en tienda.";
+    if (payment === "efectivo" && fulfillment === "envio_nacional") errors.payment = "El pago en efectivo solo está disponible para retiro o delivery.";
+    if (fulfillment === "delivery" && payment === "efectivo") {
+      const tender = document.querySelector<HTMLInputElement>("#commercial-cash-tender")?.value ?? "";
+      if (!tender.trim() || tender.trim().length > 200 || /[\u0000-\u001f\u007f]/.test(tender)) errors.cashTender = "Indica con qué billete o billetes vas a pagar.";
+    }
     if (fulfillment !== "pickup") {
       if (!state || !Object.hasOwn(venezuelaMunicipalities, state) || fulfillment === "delivery" && state !== "Carabobo") errors.state = fulfillment === "delivery" ? "Selecciona Carabobo como estado." : "Selecciona un estado.";
       if (!municipality || !(venezuelaMunicipalities[state] ?? []).includes(municipality)) errors.municipality = "Selecciona un municipio.";
@@ -116,7 +124,7 @@ export function CommercialCheckout({ items, payment, setPayment, rateAvailable, 
       if (!address.trim() || address.trim().length > 500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(address)) errors.address = "Ingresa una dirección válida.";
     }
     setFieldErrors(errors);
-    const first = (["customerName", "customerPhone", "fulfillment", "payment", "state", "municipality", "address"] as CheckoutField[]).find((fieldName) => errors[fieldName]);
+    const first = (["customerName", "customerPhone", "fulfillment", "payment", "cashTender", "state", "municipality", "address"] as CheckoutField[]).find((fieldName) => errors[fieldName]);
     if (first) {
       setFieldAnnouncement(errors[first] ?? "");
       fieldRefs.current[first]?.focus();
@@ -146,7 +154,7 @@ export function CommercialCheckout({ items, payment, setPayment, rateAvailable, 
     let pending = session;
     if (!pending) {
       const form = new FormData(event.currentTarget);
-      const result = validateCommercialCheckout({ customerName: form.get("customerName"), customerPhone: form.get("customerPhone"), fulfillment, payment, state, municipality, address: form.get("address"), items: items.map((item) => ({ kind: item.kind, id: item.selectionId, quantity: item.quantity })) });
+      const result = validateCommercialCheckout({ customerName: form.get("customerName"), customerPhone: form.get("customerPhone"), fulfillment, payment, cashTender, state, municipality, address: form.get("address"), items: items.map((item) => ({ kind: item.kind, id: item.selectionId, quantity: item.quantity })) });
       if ("error" in result) { setError(result.error); return; }
       const requestKey = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("");
       pending = { kind: "pending", key: requestKey, request: result.data };
@@ -195,14 +203,20 @@ export function CommercialCheckout({ items, payment, setPayment, rateAvailable, 
         </div>
         <div>
           <label htmlFor="commercial-fulfillment" className="text-sm font-medium">Método de entrega</label>
-          <select ref={(control) => setFieldRef("fulfillment", control)} id="commercial-fulfillment" className={field} value={fulfillment} enterKeyHint="next" required aria-invalid={fieldErrors.fulfillment ? "true" : "false"} aria-describedby={fieldDescription("fulfillment")} onBlur={() => validateField("fulfillment", fulfillment)} onChange={(event) => { const value = event.target.value as CommercialCheckoutRequest["fulfillment"]; setFulfillment(value); clearFieldError("fulfillment"); if (value !== "pickup" && payment === "efectivo") setPayment("bolivares"); if (value === "delivery" && state !== "Carabobo") { setState("Carabobo"); setMunicipality(""); } }}><option value="pickup">Retiro en tienda</option><option value="delivery">Delivery</option><option value="envio_nacional">Envío nacional</option></select>
+          <select ref={(control) => setFieldRef("fulfillment", control)} id="commercial-fulfillment" className={field} value={fulfillment} enterKeyHint="next" required aria-invalid={fieldErrors.fulfillment ? "true" : "false"} aria-describedby={fieldDescription("fulfillment")} onBlur={() => validateField("fulfillment", fulfillment)} onChange={(event) => { const value = event.target.value as CommercialCheckoutRequest["fulfillment"]; setFulfillment(value); clearFieldError("fulfillment"); if (value === "envio_nacional" && payment === "efectivo") { setPayment("binance"); setCashTender(""); } if (value === "delivery" && state !== "Carabobo") { setState("Carabobo"); setMunicipality(""); } }}><option value="pickup">Retiro en tienda</option><option value="delivery">Delivery</option><option value="envio_nacional">Envío nacional</option></select>
           {fieldErrors.fulfillment && <p id="commercial-fulfillment-error" className={fieldError}>{fieldErrors.fulfillment}</p>}
         </div>
         <div>
           <label htmlFor="commercial-payment" className="text-sm font-medium">Método de pago</label>
-          <select ref={(control) => setFieldRef("payment", control)} id="commercial-payment" className={field} value={payment} enterKeyHint="next" required aria-invalid={fieldErrors.payment ? "true" : "false"} aria-describedby={fieldDescription("payment")} onBlur={() => validateField("payment", payment)} onChange={(event) => { setPayment(event.target.value as CommercialCheckoutRequest["payment"]); clearFieldError("payment"); }}><option value="bolivares">Bolívares</option><option value="binance">Binance</option>{fulfillment === "pickup" && <option value="efectivo">Efectivo</option>}</select>
+          <select ref={(control) => setFieldRef("payment", control)} id="commercial-payment" className={field} value={payment} enterKeyHint="next" required aria-invalid={fieldErrors.payment ? "true" : "false"} aria-describedby={fieldDescription("payment")} onBlur={() => validateField("payment", payment)} onChange={(event) => { const value = event.target.value as CommercialCheckoutRequest["payment"]; setPayment(value); clearFieldError("payment"); if (value !== "efectivo" || fulfillment !== "delivery") { setCashTender(""); clearFieldError("cashTender"); } }}><option value="bolivares">Bolívares</option><option value="binance">Binance</option>{fulfillment !== "envio_nacional" && <option value="efectivo">Efectivo</option>}</select>
           {fieldErrors.payment && <p id="commercial-payment-error" className={fieldError}>{fieldErrors.payment}</p>}
         </div>
+        {fulfillment === "delivery" && payment === "efectivo" && <div>
+          <label htmlFor="commercial-cash-tender" className="text-sm font-medium">¿Con qué billete o billetes vas a pagar? <span aria-hidden="true">*</span></label>
+          <input ref={(control) => setFieldRef("cashTender", control)} id="commercial-cash-tender" name="cashTender" className={field} type="text" value={cashTender} autoComplete="off" enterKeyHint="next" maxLength={200} required placeholder="Ejemplo: 1 billete de $100" aria-invalid={fieldErrors.cashTender ? "true" : "false"} aria-describedby={fieldDescription("cashTender", "commercial-cash-tender-help")} onBlur={(event) => validateField("cashTender", event.currentTarget.value)} onChange={(event) => { setCashTender(event.currentTarget.value); clearFieldError("cashTender"); }} />
+          <p id="commercial-cash-tender-help" className="mt-1 text-xs text-[#5b5550]">Indica la denominación o combinación para preparar tu vuelto.</p>
+          {fieldErrors.cashTender && <p id="commercial-cashTender-error" className={fieldError}>{fieldErrors.cashTender}</p>}
+        </div>}
         {fulfillment !== "pickup" && <>
           <div>
             <label htmlFor="commercial-state" className="text-sm font-medium">Estado</label>

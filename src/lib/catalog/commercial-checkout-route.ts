@@ -17,6 +17,7 @@ function savedOrder(value: unknown, isTest: boolean): SavedCommercialCheckout {
     || typeof value.customer_name !== "string" || typeof value.customer_phone !== "string"
     || (value.fulfillment !== "pickup" && value.fulfillment !== "delivery" && value.fulfillment !== "envio_nacional")
     || (value.payment !== "bolivares" && value.payment !== "binance" && value.payment !== "efectivo")
+    || !(value.checkout_cash_tender === null || typeof value.checkout_cash_tender === "string")
     || !(value.checkout_state === null || typeof value.checkout_state === "string")
     || !(value.checkout_municipality === null || typeof value.checkout_municipality === "string")
     || !(value.checkout_address === null || typeof value.checkout_address === "string")
@@ -35,7 +36,8 @@ function savedOrder(value: unknown, isTest: boolean): SavedCommercialCheckout {
       promotionPriceUsd: item.promotion_price_usd, promotionUnits: item.promotion_units, bundlePriceUsd: item.bundle_price_usd, totalUsd: item.total_usd };
   });
   return { id: value.id, isTest, customerName: value.customer_name, customerPhone: value.customer_phone,
-    fulfillment: value.fulfillment, payment: value.payment, state: value.checkout_state, municipality: value.checkout_municipality,
+    fulfillment: value.fulfillment, payment: value.payment, cashTender: value.checkout_cash_tender,
+    state: value.checkout_state, municipality: value.checkout_municipality,
     address: value.checkout_address, exchangeRate: String(value.checkout_exchange_rate), rateDate: value.checkout_rate_date,
     totalUsd: value.total_usd, totalVes: value.total_ves, items };
 }
@@ -100,13 +102,14 @@ export async function commercialCheckoutRoute(request: Request, mode: "test" | "
       createRequest: async (key, order) => {
         const { data, error } = await supabase.rpc("checkout_create_commercial_request", { p_key: key, p_customer_name: order.customerName,
           p_customer_phone: order.customerPhone, p_fulfillment: order.fulfillment, p_payment: order.payment, p_state: order.state,
-          p_municipality: order.municipality, p_address: order.address, p_items: order.items, p_is_test: isTest });
+          p_municipality: order.municipality, p_address: order.address, p_items: order.items, p_is_test: isTest,
+          p_cash_tender: order.cashTender });
         if (error) { if (["P0002", "22023", "22003"].includes(error.code)) throw new RejectedRequest(); throw new Error("Registro no disponible."); }
         if (!Array.isArray(data) || data.length !== 1 || !record(data[0]) || typeof data[0].order_id !== "string") throw new Error("Respuesta inválida.");
         return data[0].order_id;
       },
       getSavedRequest: async (id) => {
-        const { data, error } = await supabase.from("orders").select("id,customer_name,customer_phone,fulfillment,payment,checkout_is_test,checkout_state,checkout_municipality,checkout_address,checkout_exchange_rate,checkout_rate_date,total_usd,total_ves,checkout_commercial_items(kind,product_name,size,color,sku,bundle_description,quantity,regular_price_usd,promotion_price_usd,promotion_units,bundle_price_usd,total_usd)").eq("id", id).single();
+        const { data, error } = await supabase.from("orders").select("id,customer_name,customer_phone,fulfillment,payment,checkout_cash_tender,checkout_is_test,checkout_state,checkout_municipality,checkout_address,checkout_exchange_rate,checkout_rate_date,total_usd,total_ves,checkout_commercial_items(kind,product_name,size,color,sku,bundle_description,quantity,regular_price_usd,promotion_price_usd,promotion_units,bundle_price_usd,total_usd)").eq("id", id).single();
         if (error) throw new Error("No se pudo consultar la solicitud.");
         return savedOrder(data, isTest);
       },

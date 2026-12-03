@@ -2,7 +2,7 @@ import { validateCheckout, type CheckoutRequest } from "./checkout-validation.ts
 import { convertUsdCentsToVesCents, formatVesCents } from "./currency.ts";
 
 export type CommercialCheckoutItem = { kind: "variant" | "bundle"; id: string; quantity: number };
-export type CommercialCheckoutRequest = Omit<CheckoutRequest, "items"> & { items: CommercialCheckoutItem[] };
+export type CommercialCheckoutRequest = Omit<CheckoutRequest, "items"> & { cashTender: string; items: CommercialCheckoutItem[] };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function validateCommercialCheckout(input: unknown): { data: CommercialCheckoutRequest } | { error: string } {
@@ -22,14 +22,24 @@ export function validateCommercialCheckout(input: unknown): { data: CommercialCh
     seen.add(key);
     items.push({ kind: item.kind, id, quantity: item.quantity });
   }
-  const base = validateCheckout({ ...raw, items: [{ variantId: "00000000-0000-4000-8000-000000000001", quantity: 1 }] });
+  const cashOnDelivery = raw.fulfillment === "delivery" && raw.payment === "efectivo";
+  const base = validateCheckout({
+    ...raw,
+    payment: cashOnDelivery ? "binance" : raw.payment,
+    items: [{ variantId: "00000000-0000-4000-8000-000000000001", quantity: 1 }],
+  });
   if ("error" in base) return base;
-  return { data: { ...base.data, items } };
+  const cashTender = cashOnDelivery && typeof raw.cashTender === "string" ? raw.cashTender.trim() : "";
+  if (cashOnDelivery && (!cashTender || cashTender.length > 200 || /[\u0000-\u001f\u007f]/.test(cashTender))) {
+    return { error: "Indica con qué billete o billetes vas a pagar en efectivo." };
+  }
+  return { data: { ...base.data, payment: raw.payment as CheckoutRequest["payment"], cashTender, items } };
 }
 
 export type SavedCommercialCheckout = {
   id: string; isTest: boolean; customerName: string; customerPhone: string;
   fulfillment: CheckoutRequest["fulfillment"]; payment: CheckoutRequest["payment"];
+  cashTender: string | null;
   state: string | null; municipality: string | null; address: string | null;
   exchangeRate: string; rateDate: string; totalUsd: number; totalVes: number;
   items: { kind: "variant" | "bundle"; name: string; size: string | null; color: string | null; sku: string | null;
@@ -50,9 +60,11 @@ function dollars(value: number) { return `$${(value / 100).toFixed(2)}`; }
 export function commercialWhatsAppUrl(order: SavedCommercialCheckout, phone: string, mode: "test" | "production"): string {
   if (!uuid.test(order.id) || !/^[1-9][0-9]{7,14}$/.test(phone) || order.isTest !== (mode === "test")
     || !["pickup", "delivery", "envio_nacional"].includes(order.fulfillment)
-    || !["bolivares", "binance", "efectivo"].includes(order.payment) || order.payment === "efectivo" && order.fulfillment !== "pickup"
+    || !["bolivares", "binance", "efectivo"].includes(order.payment)
+    || order.payment === "efectivo" && !["pickup", "delivery"].includes(order.fulfillment)
     || !/^\d{4}-\d{2}-\d{2}$/.test(order.rateDate) || !Array.isArray(order.items) || !order.items.length || order.items.length > 100) throw new Error("Solicitud guardada inválida.");
   text(order.customerName); text(order.customerPhone);
+  if (order.fulfillment === "delivery" && order.payment === "efectivo") text(order.cashTender);
   let total = 0;
   const lines: string[] = [];
   for (const item of order.items) {
@@ -84,7 +96,9 @@ export function commercialWhatsAppUrl(order: SavedCommercialCheckout, phone: str
   const payments = { bolivares: "Bolívares", binance: "Binance", efectivo: "Efectivo" };
   const message = [mode === "test" ? "*SOLICITUD DE PRUEBA — NO ES UNA COMPRA REAL*" : "*SOLICITUD DE PEDIDO*", `*Solicitud:* ${order.id}`, "", "*DATOS DEL CLIENTE*", `*Nombre:* ${order.customerName}`, `*Teléfono:* ${order.customerPhone}`, "", "*ENTREGA Y PAGO*", `*Entrega:* ${delivery[order.fulfillment]}`];
   if (order.fulfillment !== "pickup") { text(order.state); text(order.municipality); text(order.address); message.push(`*Estado:* ${order.state}`, `*Municipio:* ${order.municipality}`, `*Dirección:* ${order.address}`); }
-  message.push(`*Pago:* ${payments[order.payment]}`, "", "*PRODUCTOS*", ...lines, "*RESUMEN*", `*Total de productos:* *${dollars(total)}* / *${formatVesCents(BigInt(cents(order.totalVes)))}*`, `*Tasa aplicada (${order.rateDate}):* ${order.exchangeRate} Bs. por USD`, "", "*CONDICIONES*",
+  message.push(`*Pago:* ${payments[order.payment]}`);
+  if (order.fulfillment === "delivery" && order.payment === "efectivo") message.push(`*Cancela con:* ${order.cashTender}`);
+  message.push("", "*PRODUCTOS*", ...lines, "*RESUMEN*", `*Total de productos:* *${dollars(total)}* / *${formatVesCents(BigInt(cents(order.totalVes)))}*`, `*Tasa aplicada (${order.rateDate}):* ${order.exchangeRate} Bs. por USD`, "", "*CONDICIONES*",
     order.fulfillment === "delivery" && order.state === "Carabobo" && order.municipality !== null && ["San Diego", "Naguanagua", "Valencia"].includes(order.municipality) && total > 1000 ? "*Delivery gratis* para este municipio por compra mayor a $10." : "El costo de delivery o envío se acuerda con el vendedor y *no está incluido en el total*.",
     "", "Precios y disponibilidad sujetos a confirmación.", "El vendedor preparará la orden y enviará los datos de pago.");
   const url = new URL(`https://wa.me/${phone}`); url.searchParams.set("text", message.join("\n")); return url.toString();
